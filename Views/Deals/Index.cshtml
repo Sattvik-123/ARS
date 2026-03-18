@@ -1,0 +1,724 @@
+﻿@{
+    Layout = null;
+    var userEmail = Context.Session.GetString("UserEmail") ?? "Guest";
+    var deals = ViewBag.Deals as List<Dictionary<string, System.Text.Json.JsonElement>> ?? new();
+    var coupons = ViewBag.Coupons as List<Dictionary<string, System.Text.Json.JsonElement>> ?? new();
+    string S(Dictionary<string, System.Text.Json.JsonElement> d, string key)
+        => d.TryGetValue(key, out var v) ? v.GetString() ?? "" : "";
+    decimal Dec(Dictionary<string, System.Text.Json.JsonElement> d, string key)
+        => d.TryGetValue(key, out var v) ? v.GetDecimal() : 0;
+    int Int(Dictionary<string, System.Text.Json.JsonElement> d, string key)
+        => d.TryGetValue(key, out var v) ? v.GetInt32() : 0;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>ARS — Deals & Offers</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            font-family: 'Inter',sans-serif;
+            background: #f5f5f5;
+            color: #111;
+            min-height: 100vh
+        }
+
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            background: rgba(255,255,255,0.97);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid #ebebeb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 44px;
+            gap: 20px
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none
+        }
+
+        .nav-logo-box {
+            width: 30px;
+            height: 30px;
+            background: #111;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: .88rem
+        }
+
+        .nav-logo-text {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #111
+        }
+
+        .nav-pills {
+            display: flex;
+            gap: 2px;
+            background: #111;
+            border-radius: 50px;
+            padding: 4px
+        }
+
+        .nav-pill {
+            border: none;
+            cursor: pointer;
+            font-family: 'Inter',sans-serif;
+            font-size: .8rem;
+            font-weight: 600;
+            padding: 7px 18px;
+            border-radius: 50px;
+            background: transparent;
+            color: rgba(255,255,255,.5);
+            transition: all .18s;
+            white-space: nowrap;
+            text-decoration: none;
+            display: inline-block
+        }
+
+            .nav-pill.active {
+                background: #fff;
+                color: #111
+            }
+
+            .nav-pill:hover {
+                color: rgba(255,255,255,.85)
+            }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .nav-user {
+            font-size: .76rem;
+            color: #9ca3af
+        }
+
+        .signout-btn {
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 7px 16px;
+            font-size: .78rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none
+        }
+
+        .hero {
+            background: #111;
+            padding: 48px 44px 40px;
+            text-align: center
+        }
+
+            .hero h1 {
+                font-family: 'Syne',sans-serif;
+                font-weight: 800;
+                font-size: 2.4rem;
+                color: #fff;
+                margin-bottom: 8px
+            }
+
+            .hero p {
+                font-size: .9rem;
+                color: rgba(255,255,255,.45);
+                margin-bottom: 24px
+            }
+
+        .hero-tabs {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap
+        }
+
+        .htab {
+            background: rgba(255,255,255,.1);
+            border: 1px solid rgba(255,255,255,.15);
+            border-radius: 50px;
+            padding: 7px 20px;
+            font-size: .8rem;
+            color: rgba(255,255,255,.6);
+            cursor: pointer;
+            transition: all .18s;
+            font-weight: 500
+        }
+
+            .htab.active {
+                background: #fff;
+                color: #111
+            }
+
+        .content {
+            max-width: 960px;
+            margin: 36px auto 80px;
+            padding: 0 24px
+        }
+
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px
+        }
+
+            .section-head h2 {
+                font-family: 'Syne',sans-serif;
+                font-weight: 800;
+                font-size: 1.1rem;
+                color: #111
+            }
+
+        .see-all {
+            font-size: .75rem;
+            color: #9ca3af
+        }
+
+        .coupons-grid {
+            display: grid;
+            grid-template-columns: repeat(3,1fr);
+            gap: 12px;
+            margin-bottom: 32px
+        }
+
+        .coupon {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 16px;
+            overflow: hidden
+        }
+
+        .coupon-top {
+            padding: 16px 16px 12px;
+            border-bottom: 2px dashed #e8eaed
+        }
+
+        .coupon-tag {
+            font-size: .65rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 50px;
+            display: inline-block;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: .05em
+        }
+
+        .tag-dom {
+            background: #dcfce7;
+            color: #16a34a
+        }
+
+        .tag-intl {
+            background: #dbeafe;
+            color: #1d4ed8
+        }
+
+        .tag-all {
+            background: #fef9c3;
+            color: #854d0e
+        }
+
+        .coupon-code {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.4rem;
+            color: #111;
+            letter-spacing: .06em;
+            margin-bottom: 6px
+        }
+
+        .coupon-desc {
+            font-size: .75rem;
+            color: #6b7280;
+            line-height: 1.5
+        }
+
+        .coupon-bot {
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fafafa
+        }
+
+        .coupon-exp {
+            font-size: .68rem;
+            color: #9ca3af
+        }
+
+        .copy-btn {
+            font-size: .7rem;
+            font-weight: 700;
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 5px 14px;
+            cursor: pointer
+        }
+
+            .copy-btn.copied {
+                background: #16a34a
+            }
+
+        .flash-wrap {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 32px
+        }
+
+        .flash-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px
+        }
+
+        .flash-title {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1rem
+        }
+
+        .timer-box {
+            background: #111;
+            color: #fff;
+            border-radius: 50px;
+            padding: 4px 14px;
+            font-size: .78rem;
+            font-family: monospace
+        }
+
+        .flash-sub {
+            font-size: .72rem;
+            color: #9ca3af
+        }
+
+        .flash-grid {
+            display: grid;
+            grid-template-columns: repeat(4,1fr);
+            gap: 10px
+        }
+
+        .flash-item {
+            border: 1.5px solid #e8eaed;
+            border-radius: 14px;
+            padding: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color .2s
+        }
+
+            .flash-item:hover {
+                border-color: #111
+            }
+
+        .flash-route {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: .82rem;
+            color: #111;
+            margin-bottom: 3px
+        }
+
+        .flash-airline {
+            font-size: .68rem;
+            color: #9ca3af;
+            margin-bottom: 8px
+        }
+
+        .flash-price {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: #111
+        }
+
+        .flash-old {
+            font-size: .68rem;
+            color: #9ca3af;
+            text-decoration: line-through
+        }
+
+        .flash-disc {
+            display: inline-block;
+            margin-top: 4px;
+            background: #dcfce7;
+            color: #16a34a;
+            font-size: .65rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 50px
+        }
+
+        .deals-grid {
+            display: grid;
+            grid-template-columns: repeat(2,1fr);
+            gap: 14px;
+            margin-bottom: 32px
+        }
+
+        .deal-card {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 20px;
+            overflow: hidden;
+            transition: box-shadow .2s;
+            cursor: pointer
+        }
+
+            .deal-card:hover {
+                box-shadow: 0 8px 32px rgba(0,0,0,.08)
+            }
+
+        .deal-banner {
+            height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative
+        }
+
+            .deal-banner.a {
+                background: #111
+            }
+
+            .deal-banner.b {
+                background: #0369a1
+            }
+
+            .deal-banner.c {
+                background: #065f46
+            }
+
+            .deal-banner.d {
+                background: #4338ca
+            }
+
+        .deal-banner-text {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1rem;
+            color: #fff;
+            padding: 0 16px;
+            text-align: center
+        }
+
+        .deal-type-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,255,255,.2);
+            border: 1px solid rgba(255,255,255,.3);
+            color: #fff;
+            font-size: .65rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 50px
+        }
+
+        .deal-disc-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: #fff;
+            color: #111;
+            font-size: .65rem;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 50px
+        }
+
+        .deal-body {
+            padding: 16px
+        }
+
+        .deal-title {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: .9rem;
+            color: #111;
+            margin-bottom: 4px
+        }
+
+        .deal-sub {
+            font-size: .72rem;
+            color: #6b7280;
+            margin-bottom: 12px;
+            line-height: 1.5
+        }
+
+        .deal-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        .deal-new {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: #111
+        }
+
+        .deal-old-price {
+            font-size: .75rem;
+            color: #9ca3af;
+            text-decoration: line-through;
+            margin-left: 6px
+        }
+
+        .deal-valid {
+            font-size: .65rem;
+            color: #9ca3af;
+            margin-top: 2px
+        }
+
+        .book-btn {
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 8px 18px;
+            font-size: .75rem;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .banks-grid {
+            display: grid;
+            grid-template-columns: repeat(3,1fr);
+            gap: 12px
+        }
+
+        .bank-card {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start
+        }
+
+        .bank-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .75rem;
+            font-weight: 800;
+            color: #fff
+        }
+
+        .bank-name {
+            font-weight: 700;
+            font-size: .85rem;
+            color: #111;
+            margin-bottom: 4px
+        }
+
+        .bank-desc {
+            font-size: .72rem;
+            color: #6b7280;
+            line-height: 1.5
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #9ca3af;
+            font-size: .85rem
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #111;
+            color: #fff;
+            border-radius: 14px;
+            padding: 12px 20px;
+            font-size: .82rem;
+            font-weight: 500;
+            z-index: 999;
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all .3s
+        }
+
+            .toast.show {
+                transform: translateY(0);
+                opacity: 1
+            }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/Home/Index" class="nav-logo"><div class="nav-logo-box">▶</div><span class="nav-logo-text">ARS</span></a>
+        <div class="nav-pills">
+            <a href="/Home/Index" class="nav-pill">Search Flights</a>
+            <a href="/Trips/Index" class="nav-pill">My Trips</a>
+            <a href="/Deals/Index" class="nav-pill active">Deals &amp; Offers</a>
+            <a href="/Help/Index" class="nav-pill">Help Center</a>
+        </div>
+        <div class="nav-right">
+            <span class="nav-user">👤 @userEmail</span>
+            <a href="/Auth/Logout" class="signout-btn">Sign out</a>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <h1>🏷 Deals &amp; Offers</h1>
+        <p>Exclusive discounts, coupon codes &amp; flash sales — updated daily</p>
+        <div class="hero-tabs">
+            <div class="htab active" onclick="filterDeals('all',this)">All Deals</div>
+            <div class="htab" onclick="filterDeals('domestic',this)">Domestic</div>
+            <div class="htab" onclick="filterDeals('international',this)">International</div>
+            <div class="htab" onclick="filterDeals('coupons',this)">Coupons</div>
+            <div class="htab" onclick="filterDeals('bank',this)">Bank Offers</div>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <div id="sectionCoupons">
+            <div class="section-head"><h2>Coupon Codes</h2><span class="see-all">@coupons.Count active coupons</span></div>
+            @if (coupons.Any())
+            {
+                <div class="coupons-grid">
+                    @foreach (var c in coupons)
+                    {
+                        var code = S(c, "code"); var applies = S(c, "appliesTo");
+                        var tagCls = applies == "Domestic" ? "tag-dom" : applies == "International" ? "tag-intl" : "tag-all";
+                        var exp = c.TryGetValue("expiryDate", out var ed) ? DateTime.Parse(ed.GetString()!).ToString("dd MMM yyyy") : "";
+                        <div class="coupon">
+                            <div class="coupon-top">
+                                <div class="coupon-tag @tagCls">@applies</div>
+                                <div class="coupon-code">@code</div>
+                                <div class="coupon-desc">@S(c, "description")</div>
+                            </div>
+                            <div class="coupon-bot">
+                                <span class="coupon-exp">Expires @exp</span>
+                                <button class="copy-btn" onclick="copyCode('@code',this)">Copy</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+
+                <div class="empty-state">No coupons available right now.</div>
+            }
+        </div>
+
+        <div id="sectionFlash">
+            <div class="flash-wrap">
+                <div class="flash-head">
+                    <span class="flash-title">⚡ Flash Deals</span>
+                    <span class="timer-box" id="flashTimer">03:47:22</span>
+                    <span class="flash-sub">Limited time offer!</span>
+                </div>
+                <div class="flash-grid">
+                    <div class="flash-item" onclick="goSearch('Mumbai','Delhi')"><div class="flash-route">Mumbai → Delhi</div><div class="flash-airline">IndiGo · 6E 2015</div><div class="flash-price">₹3,499</div><div class="flash-old">₹4,999</div><div class="flash-disc">30% off</div></div>
+                    <div class="flash-item" onclick="goSearch('Delhi','Goa')"><div class="flash-route">Delhi → Goa</div><div class="flash-airline">SpiceJet · SG 301</div><div class="flash-price">₹1,999</div><div class="flash-old">₹2,999</div><div class="flash-disc">33% off</div></div>
+                    <div class="flash-item" onclick="goSearch('Mumbai','Dubai')"><div class="flash-route">Mumbai → Dubai</div><div class="flash-airline">Emirates · EK 501</div><div class="flash-price">₹11,999</div><div class="flash-old">₹14,999</div><div class="flash-disc">20% off</div></div>
+                    <div class="flash-item" onclick="goSearch('Delhi','London')"><div class="flash-route">Delhi → London</div><div class="flash-airline">British Airways</div><div class="flash-price">₹36,999</div><div class="flash-old">₹42,999</div><div class="flash-disc">14% off</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="sectionDeals">
+            <div class="section-head"><h2>Featured Deals</h2><span class="see-all">@deals.Count deals</span></div>
+            @if (deals.Any())
+            {
+                <div class="deals-grid">
+                    @foreach (var d in deals)
+                    {
+                        var title = S(d, "title"); var desc = S(d, "description"); var route = S(d, "route");
+                        var airline = S(d, "airline"); var dealType = S(d, "dealType"); var color = S(d, "colorClass");
+                        var newP = Dec(d, "dealPrice"); var oldP = Dec(d, "originalPrice"); var disc = Int(d, "discountPercent");
+                        var valid = d.TryGetValue("validUntil", out var vu) ? DateTime.Parse(vu.GetString()!).ToString("dd MMM yyyy") : "";
+                        var parts = route.Split('→'); var src = parts.Length > 0 ? parts[0].Trim() : ""; var dst = parts.Length > 1 ? parts[1].Trim() : "";
+                        <div class="deal-card" data-type="@dealType.ToLower()">
+                            <div class="deal-banner @color">
+                                <span class="deal-banner-text">✈ @route</span>
+                                <span class="deal-type-badge">@dealType</span>
+                                @if (disc > 0)
+                                {
+                                    <span class="deal-disc-badge">@disc% OFF</span>
+                                }
+                            </div>
+                            <div class="deal-body">
+                                <div class="deal-title">@title</div>
+                                <div class="deal-sub">@desc</div>
+                                <div class="deal-footer">
+                                    <div><span class="deal-new">₹@newP.ToString("N0")</span><span class="deal-old-price">₹@oldP.ToString("N0")</span><div class="deal-valid">Valid until @valid</div></div>
+                                    <button class="book-btn" onclick="goSearch('@src','@dst')">Book Now</button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+
+                <div class="empty-state">No featured deals right now.</div>
+            }
+        </div>
+
+        <div id="sectionBank">
+            <div class="section-head"><h2>Bank &amp; Card Offers</h2></div>
+            <div class="banks-grid">
+                <div class="bank-card"><div class="bank-icon" style="background:#1d4ed8">SBI</div><div><div class="bank-name">SBI Credit Card</div><div class="bank-desc">10% instant discount up to ₹1,500 on flights above ₹5,000.</div></div></div>
+                <div class="bank-card"><div class="bank-icon" style="background:#065f46">HDFC</div><div><div class="bank-name">HDFC Debit Card</div><div class="bank-desc">5% cashback up to ₹750 on domestic bookings every Friday.</div></div></div>
+                <div class="bank-card"><div class="bank-icon" style="background:#92400e">ICICI</div><div><div class="bank-name">ICICI Coral Card</div><div class="bank-desc">₹500 off on international flights above ₹12,000. Twice per month.</div></div></div>
+                <div class="bank-card"><div class="bank-icon" style="background:#7c3aed">AXIS</div><div><div class="bank-name">Axis Vistara Card</div><div class="bank-desc">Earn 4 Club Vistara points per ₹200 spent. Redeem for upgrades.</div></div></div>
+                <div class="bank-card"><div class="bank-icon" style="background:#be185d">KOTAK</div><div><div class="bank-name">Kotak 811 Card</div><div class="bank-desc">₹300 cashback on first flight booking. New users only.</div></div></div>
+                <div class="bank-card"><div class="bank-icon" style="background:#0f766e">UPI</div><div><div class="bank-name">UPI Payment Offer</div><div class="bank-desc">₹150 off on flights above ₹3,000 when paying via any UPI app.</div></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <script>
+        let t=13642;
+        const timerEl=document.getElementById('flashTimer');
+        setInterval(()=>{if(t<=0){timerEl.textContent='EXPIRED';return;}t--;const h=String(Math.floor(t/3600)).padStart(2,'0');const m=String(Math.floor((t%3600)/60)).padStart(2,'0');const s=String(t%60).padStart(2,'0');timerEl.textContent=`${h}:${m}:${s}`;},1000);
+        function copyCode(code,btn){navigator.clipboard.writeText(code).catch(()=>{});btn.textContent='Copied!';btn.classList.add('copied');showToast('Coupon '+code+' copied!');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2000);}
+        function filterDeals(type,el){document.querySelectorAll('.htab').forEach(t=>t.classList.remove('active'));el.classList.add('active');const sc=type==='all'||type==='coupons';const sf=type==='all'||type==='domestic'||type==='international';const sb=type==='all'||type==='bank';document.getElementById('sectionCoupons').style.display=sc?'':'none';document.getElementById('sectionFlash').style.display=sf?'':'none';document.getElementById('sectionBank').style.display=sb?'':'none';document.querySelectorAll('.deal-card').forEach(card=>{if(type==='all'||type==='coupons'||type==='bank')card.style.display='';else card.style.display=card.dataset.type===type?'':'none';});}
+        function goSearch(from,to){window.location.href='/Home/Index?from='+encodeURIComponent(from)+'&to='+encodeURIComponent(to);}
+        function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+    </script>
+</body>
+</html>

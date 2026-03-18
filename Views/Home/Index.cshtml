@@ -1,0 +1,2334 @@
+﻿@* ============================================================
+   PATH: ARS (MVC) → Views → Home → Index.cshtml
+   ① Right-click "Home" folder in Solution Explorer
+   ② Add → New Item → Razor View – Empty
+   ③ Name it exactly:  Index.cshtml
+   ④ Delete everything inside and paste this whole file
+   ============================================================ *@
+@{
+    Layout = null;
+    var userEmail = Context.Session.GetString("UserEmail") ?? "Guest";
+    var userId = Context.Session.GetInt32("UserId") ?? 0;
+    var apiBase = "https://localhost:7088";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARS — Search Flights</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f5f5f5;
+            color: #111;
+            min-height: 100vh;
+        }
+
+        /* ══════════════════════════════════════════
+                   NAVBAR
+                ══════════════════════════════════════════ */
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            background: rgba(255,255,255,0.97);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid #ebebeb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 44px;
+            gap: 20px;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .nav-logo-box {
+            width: 30px;
+            height: 30px;
+            background: #111;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 0.88rem;
+        }
+
+        .nav-logo-text {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #111;
+        }
+
+        .nav-pills {
+            display: flex;
+            gap: 2px;
+            background: #111;
+            border-radius: 50px;
+            padding: 4px;
+        }
+
+        .nav-pill {
+            border: none;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 7px 18px;
+            border-radius: 50px;
+            background: transparent;
+            color: rgba(255,255,255,0.5);
+            transition: all 0.18s;
+            white-space: nowrap;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+            .nav-pill.active, .nav-pill:hover.active {
+                background: #fff;
+                color: #111;
+            }
+
+            .nav-pill:hover {
+                color: rgba(255,255,255,0.85);
+            }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        /* Pocket widget */
+        .pocket-wrap {
+            position: relative;
+        }
+
+        .pocket-btn {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            background: #f0fdf4;
+            border: 1.5px solid #bbf7d0;
+            border-radius: 50px;
+            padding: 6px 14px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .pocket-label {
+            font-size: 0.58rem;
+            font-weight: 700;
+            color: #16a34a;
+            letter-spacing: 0.3px;
+            line-height: 1;
+        }
+
+        .pocket-amount {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 0.82rem;
+            color: #111;
+            line-height: 1;
+        }
+
+        .pocket-dropdown {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            background: #fff;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 18px;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.13);
+            padding: 20px;
+            min-width: 260px;
+            z-index: 999;
+        }
+
+        .pocket-wrap:hover .pocket-dropdown {
+            display: block;
+        }
+
+        .p-card {
+            background: linear-gradient(135deg,#111,#333);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 14px;
+        }
+
+        .p-card-label {
+            font-size: 0.62rem;
+            color: rgba(255,255,255,0.45);
+            margin-bottom: 6px;
+        }
+
+        .p-card-amount {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 1.9rem;
+            color: #fff;
+        }
+
+        .topup-grid {
+            display: grid;
+            grid-template-columns: repeat(4,1fr);
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .topup-btn {
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            border-radius: 8px;
+            padding: 6px 0;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #374151;
+        }
+
+            .topup-btn:hover {
+                background: #f9fafb;
+            }
+
+        .add-btn {
+            width: 100%;
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 9px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+
+        .nav-user {
+            font-size: 0.76rem;
+            color: #9ca3af;
+            max-width: 140px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .signout-btn {
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 7px 16px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        /* ══════════════════════════════════════════
+                   HERO SEARCH AREA
+                ══════════════════════════════════════════ */
+        .search-hero {
+            position: relative;
+            background: #111;
+            padding: 80px 44px 60px;
+            overflow: hidden;
+            border-bottom: none;
+        }
+
+            .search-hero::before {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1600&q=80') center/cover no-repeat;
+                opacity: 0.18;
+                filter: grayscale(100%);
+            }
+
+            .search-hero::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.75) 100%);
+            }
+
+        .hero-inner {
+            position: relative;
+            z-index: 2;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .sh-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 2.8rem;
+            color: #fff;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 20px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .sh-sub {
+            font-size: 1rem;
+            color: rgba(255,255,255,0.75);
+            margin-bottom: 28px;
+            text-align: center;
+        }
+
+        /* Tab toggle */
+        .type-tabs {
+            display: inline-flex;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 14px;
+            padding: 4px;
+            gap: 4px;
+            margin-bottom: 18px;
+        }
+
+        .type-tab {
+            border: none;
+            cursor: pointer;
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.88rem;
+            padding: 9px 26px;
+            border-radius: 10px;
+            background: transparent;
+            color: rgba(255,255,255,0.65);
+            transition: all 0.18s;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+            .type-tab.active {
+                background: #fff;
+                color: #111;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            }
+
+        /* Search form card */
+        .search-card {
+            background: rgba(255,255,255,0.97);
+            border: 1.5px solid #e8eaed;
+            border-radius: 20px;
+            padding: 24px 28px;
+            max-width: 900px;
+            margin: 0 auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+        }
+
+            .search-card.intl {
+                background: rgba(255,255,255,0.97);
+                border-color: #ede0ff;
+            }
+
+        .type-tabs-wrap {
+            text-align: center;
+        }
+
+        .trip-opts {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .trip-opt {
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            border-radius: 50px;
+            padding: 5px 16px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #374151;
+            transition: all 0.15s;
+        }
+
+            .trip-opt.active {
+                border-color: #111;
+                background: #111;
+                color: #fff;
+            }
+
+        .search-row {
+            display: grid;
+            grid-template-columns: 1fr 38px 1fr 160px 140px auto;
+            gap: 10px;
+            align-items: end;
+        }
+
+        /* City picker */
+        .field-wrap label {
+            display: block;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .city-trigger {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 11px;
+            padding: 10px 13px;
+            background: #fff;
+            cursor: pointer;
+            user-select: none;
+            font-size: 0.84rem;
+            color: #111;
+            min-height: 42px;
+        }
+
+            .city-trigger:hover {
+                border-color: #d1d5db;
+            }
+
+            .city-trigger .caret {
+                color: #9ca3af;
+                font-size: 0.65rem;
+            }
+
+        .city-popover {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 400;
+            background: #fff;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 14px;
+            box-shadow: 0 10px 36px rgba(0,0,0,0.13);
+            margin-top: 4px;
+            flex-direction: column;
+            max-height: 260px;
+            overflow: hidden;
+        }
+
+            .city-popover.open {
+                display: flex;
+            }
+
+        .city-search {
+            border: none;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 9px 13px;
+            font-size: 0.82rem;
+            outline: none;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .city-list {
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .city-opt {
+            padding: 9px 14px;
+            font-size: 0.82rem;
+            color: #374151;
+            cursor: pointer;
+        }
+
+            .city-opt:hover, .city-opt.sel {
+                background: #f8f9fb;
+            }
+
+        .pos-rel {
+            position: relative;
+        }
+
+        /* Swap btn */
+        .swap-btn {
+            width: 38px;
+            height: 42px;
+            background: #fff;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #888;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            align-self: end;
+            transition: all 0.15s;
+        }
+
+            .swap-btn:hover {
+                background: #111;
+                color: #fff;
+                border-color: #111;
+            }
+
+        select, input[type=date] {
+            border: 1.5px solid #e5e7eb;
+            border-radius: 11px;
+            padding: 10px 12px;
+            font-size: 0.84rem;
+            outline: none;
+            width: 100%;
+            font-family: 'Inter', sans-serif;
+            color: #111;
+            background: #fff;
+            min-height: 42px;
+            cursor: pointer;
+        }
+
+            select:hover, input[type=date]:hover {
+                border-color: #d1d5db;
+            }
+
+        .search-btn {
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 0 22px;
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            align-self: end;
+            min-height: 42px;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            transition: opacity 0.18s;
+        }
+
+            .search-btn:hover {
+                opacity: 0.85;
+            }
+
+        /* ══════════════════════════════════════════
+                   RESULTS AREA
+                ══════════════════════════════════════════ */
+        .results-wrap {
+            max-width: 1080px;
+            margin: 28px auto 80px;
+            padding: 0 24px;
+        }
+
+        /* Results banner */
+        .results-banner {
+            border-radius: 13px;
+            padding: 11px 18px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.84rem;
+        }
+
+        .rb-dom {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+        }
+
+        .rb-intl {
+            background: #fdf4ff;
+            border: 1px solid #e9d5ff;
+        }
+
+        /* Airline filter chips */
+        .filter-row {
+            margin-bottom: 14px;
+        }
+
+        .filter-label {
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 7px;
+        }
+
+        .chips {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            border-radius: 50px;
+            padding: 5px 13px;
+            font-size: 0.73rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #374151;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.14s;
+        }
+
+            .chip.active {
+                border-color: #111;
+                background: #111;
+                color: #fff;
+            }
+
+        .chip-badge {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.52rem;
+            font-weight: 800;
+        }
+
+        /* Sort + count row */
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .results-count {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.98rem;
+            color: #111;
+        }
+
+        .sort-btns {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .sort-lbl {
+            font-size: 0.7rem;
+            color: #9ca3af;
+            margin-right: 3px;
+        }
+
+        .sort-btn {
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            border-radius: 50px;
+            padding: 4px 13px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #555;
+            transition: all 0.14s;
+        }
+
+            .sort-btn.active {
+                border-color: #111;
+                background: #111;
+                color: #fff;
+            }
+
+        /* ── FLIGHT CARD ── */
+        .fc {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 18px;
+            margin-bottom: 10px;
+            overflow: hidden;
+            box-shadow: 0 1px 8px rgba(0,0,0,0.04);
+            transition: box-shadow 0.18s;
+        }
+
+            .fc:hover {
+                box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            }
+
+        .fc-body {
+            padding: 16px 22px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* Airline badge */
+        .fc-badge {
+            width: 50px;
+            height: 50px;
+            border-radius: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.8rem;
+            font-weight: 800;
+            border: 1.5px solid;
+        }
+
+        /* Info block */
+        .fc-info {
+            min-width: 110px;
+        }
+
+        .fc-airline {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.84rem;
+            color: #111;
+        }
+
+        .fc-fn {
+            font-size: 0.66rem;
+            color: #9ca3af;
+            margin-top: 2px;
+        }
+
+        .fc-meals {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            margin-top: 5px;
+        }
+
+        .meal-tag {
+            font-size: 0.56rem;
+            background: #f0fdf4;
+            color: #16a34a;
+            border: 1px solid #dcfce7;
+            border-radius: 50px;
+            padding: 2px 6px;
+            font-weight: 600;
+        }
+
+        /* Route block */
+        .fc-route {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .rt-time {
+            text-align: center;
+        }
+
+            .rt-time .big {
+                font-family: 'Syne', sans-serif;
+                font-weight: 800;
+                font-size: 1.5rem;
+                color: #111;
+                line-height: 1;
+            }
+
+            .rt-time .city {
+                font-size: 0.64rem;
+                color: #9ca3af;
+                margin-top: 3px;
+            }
+
+        .rt-mid {
+            flex: 1;
+            padding: 0 14px;
+            text-align: center;
+        }
+
+        .rt-dur {
+            font-size: 0.62rem;
+            color: #9ca3af;
+            margin-bottom: 5px;
+        }
+
+        .rt-line {
+            height: 1px;
+            background: #e5e7eb;
+            position: relative;
+        }
+
+        .rt-dot {
+            position: absolute;
+            left: 50%;
+            top: -3px;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            border: 1.5px solid #fff;
+        }
+
+        .rt-stops {
+            font-size: 0.64rem;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        /* Price + book */
+        .fc-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        .fc-price .amount {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: #111;
+            line-height: 1;
+        }
+
+        .fc-price .per {
+            font-size: 0.62rem;
+            color: #9ca3af;
+            margin-top: 2px;
+        }
+
+        .fc-price .pocket-hint {
+            font-size: 0.62rem;
+            color: #16a34a;
+            font-weight: 700;
+            margin-top: 3px;
+        }
+
+        .book-btn {
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 10px 18px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: opacity 0.15s;
+        }
+
+            .book-btn:hover {
+                opacity: 0.85;
+            }
+
+        /* Footer row */
+        .fc-footer {
+            border-top: 1px solid #f5f5f5;
+            padding: 7px 22px;
+            background: #fafafa;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            font-size: 0.63rem;
+            color: #9ca3af;
+            flex-wrap: wrap;
+        }
+
+            .fc-footer .tag {
+                padding: 2px 9px;
+                border-radius: 50px;
+                font-weight: 600;
+            }
+
+        .tag-seats-low {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .tag-seats-ok {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .tag-intl {
+            background: #fdf4ff;
+            color: #7c3aed;
+            border: 1px solid #e9d5ff;
+        }
+
+        .tag-nonstop {
+            background: #f0fdf4;
+            color: #16a34a;
+        }
+
+        /* Empty / loading */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 14px;
+        }
+
+        .empty-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        /* ══════════════════════════════════════════
+                   BOOKING MODAL
+                ══════════════════════════════════════════ */
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.42);
+            backdrop-filter: blur(8px);
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+            .overlay.open {
+                display: flex;
+            }
+
+        .modal {
+            background: #fff;
+            border-radius: 24px;
+            width: 100%;
+            max-width: 540px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.22);
+        }
+
+        /* Modal step bar */
+        .m-steps {
+            display: flex;
+            align-items: center;
+            padding: 18px 24px 0;
+        }
+
+        .m-step-num {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+            .m-step-num.done {
+                background: #111;
+                color: #fff;
+            }
+
+            .m-step-num.todo {
+                background: #f3f4f6;
+                color: #9ca3af;
+            }
+
+        .m-step-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-left: 6px;
+        }
+
+        .m-step-line {
+            flex: 1;
+            height: 1px;
+            margin: 0 10px;
+        }
+
+        .m-close {
+            margin-left: auto;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #bbb;
+            font-size: 1.4rem;
+            line-height: 1;
+            padding: 4px;
+        }
+
+            .m-close:hover {
+                color: #111;
+            }
+
+        .m-body {
+            padding: 14px 24px 24px;
+        }
+
+        /* Flight strip inside modal */
+        .m-flight-strip {
+            background: #111;
+            border-radius: 13px;
+            padding: 13px 16px;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mfs-left .mfs-airline {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.88rem;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .mfs-code {
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.56rem;
+            font-weight: 800;
+        }
+
+        .mfs-route {
+            font-size: 0.68rem;
+            color: #6b7280;
+            margin-top: 3px;
+        }
+
+        .mfs-price {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 1.35rem;
+            color: #fff;
+        }
+
+        /* Form fields */
+        .sec-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.96rem;
+            color: #111;
+            margin-bottom: 13px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+
+        .field input, .field select {
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.86rem;
+            outline: none;
+            width: 100%;
+            font-family: 'Inter', sans-serif;
+            color: #111;
+        }
+
+            .field input:focus {
+                border-color: #111;
+            }
+
+        /* ID box */
+        .id-box {
+            background: #f8f9fb;
+            border: 1.5px solid #e8eaed;
+            border-radius: 13px;
+            padding: 13px 15px;
+            margin-bottom: 12px;
+        }
+
+        .id-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 9px;
+        }
+
+        .id-tab {
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            border-radius: 50px;
+            padding: 5px 13px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #555;
+            transition: all 0.14s;
+        }
+
+            .id-tab.active {
+                border-color: #111;
+                background: #111;
+                color: #fff;
+            }
+
+        /* Meal picker */
+        .meal-box {
+            background: #f0fdf4;
+            border: 1.5px solid #dcfce7;
+            border-radius: 13px;
+            padding: 13px 15px;
+            margin-bottom: 16px;
+        }
+
+        .meal-chips {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .meal-chip {
+            border: 1.5px solid #d1fae5;
+            background: #fff;
+            border-radius: 50px;
+            padding: 5px 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #374151;
+            transition: all 0.14s;
+        }
+
+            .meal-chip.active {
+                border-color: #111;
+                background: #111;
+                color: #fff;
+            }
+
+        /* Payment tabs */
+        .pay-tabs {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .pay-tab {
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            border-radius: 50px;
+            padding: 6px 13px;
+            font-size: 0.71rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #374151;
+            transition: all 0.14s;
+        }
+
+            .pay-tab.active {
+                border-color: #111;
+                background: #111;
+                color: #fff;
+            }
+
+        .pay-panel {
+            border: 1.5px solid #e8eaed;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .pp-label {
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: #6b7280;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        /* UPI apps */
+        .upi-grid {
+            display: grid;
+            grid-template-columns: repeat(4,1fr);
+            gap: 7px;
+            margin-bottom: 13px;
+        }
+
+        .upi-app {
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 9px 5px;
+            cursor: pointer;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.14s;
+        }
+
+            .upi-app.active {
+                border-color: #111;
+                background: #fafafa;
+            }
+
+        .upi-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 0.62rem;
+            font-weight: 800;
+        }
+
+        .upi-name {
+            font-size: 0.6rem;
+            font-weight: 600;
+            color: #374151;
+            text-align: center;
+        }
+
+        /* Bank grid */
+        .bank-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px;
+        }
+
+        .bank-opt {
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 9px 12px;
+            cursor: pointer;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.14s;
+        }
+
+            .bank-opt.active {
+                border-color: #111;
+                background: #fafafa;
+            }
+
+        .bank-logo {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 0.55rem;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .bank-name {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        /* Wallet grid */
+        .wallet-grid {
+            display: grid;
+            grid-template-columns: repeat(3,1fr);
+            gap: 7px;
+        }
+
+        .wallet-opt {
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 9px 7px;
+            cursor: pointer;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.14s;
+        }
+
+            .wallet-opt.active {
+                border-color: #111;
+                background: #fafafa;
+            }
+
+        /* EMI */
+        .emi-opt {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 13px;
+            margin-bottom: 7px;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            cursor: pointer;
+            background: #fff;
+            transition: all 0.14s;
+        }
+
+            .emi-opt.active {
+                border-color: #111;
+                background: #fafafa;
+            }
+
+        /* Pocket pay panel */
+        .pocket-pay {
+            border: 1.5px solid #bbf7d0;
+            border-radius: 14px;
+            padding: 16px;
+            background: #f0fdf4;
+            margin-bottom: 14px;
+        }
+
+        /* Order summary */
+        .order-sum {
+            background: #f8f9fb;
+            border: 1.5px solid #e8eaed;
+            border-radius: 12px;
+            padding: 13px 15px;
+            margin-bottom: 14px;
+        }
+
+        .os-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.78rem;
+        }
+
+        .os-label {
+            color: #6b7280;
+        }
+
+        .os-val {
+            font-weight: 500;
+        }
+
+        .os-divider {
+            height: 1px;
+            background: #e5e7eb;
+            margin: 8px 0;
+        }
+
+        .os-total {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .os-total-label {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 0.88rem;
+        }
+
+        .os-total-val {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #111;
+        }
+
+        /* Modal action buttons */
+        .m-actions {
+            display: flex;
+            gap: 9px;
+        }
+
+        .btn-back {
+            flex: 1;
+            background: #f3f4f6;
+            color: #111;
+            border: none;
+            border-radius: 50px;
+            padding: 12px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-pay {
+            flex: 2;
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 12px;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+
+            .btn-pay:hover {
+                opacity: 0.85;
+            }
+
+            .btn-pay:disabled {
+                background: #d1d5db;
+                cursor: not-allowed;
+            }
+
+        .btn-continue {
+            width: 100%;
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 13px;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* ══════════════════════════════════════════
+                   SUCCESS SCREEN
+                ══════════════════════════════════════════ */
+        .success-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.42);
+            backdrop-filter: blur(8px);
+            z-index: 600;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .success-overlay.open {
+                display: flex;
+            }
+
+        .success-card {
+            background: #fff;
+            border-radius: 24px;
+            padding: 44px 36px;
+            text-align: center;
+            max-width: 360px;
+            width: 90%;
+            box-shadow: 0 32px 80px rgba(0,0,0,0.18);
+        }
+
+        .s-icon {
+            width: 60px;
+            height: 60px;
+            background: #111;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin: 0 auto 16px;
+            color: #fff;
+        }
+
+        .s-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 1.3rem;
+            color: #111;
+            margin-bottom: 8px;
+        }
+
+        .s-detail {
+            font-size: 0.78rem;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+
+        .s-pocket {
+            font-size: 0.76rem;
+            color: #16a34a;
+            font-weight: 700;
+            margin: 8px 0 20px;
+        }
+
+        .s-btn {
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 11px 26px;
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+        }
+
+        @@media (max-width: 900px) {
+            .search-row {
+                grid-template-columns: 1fr;
+            }
+
+            .nav {
+                padding: 11px 18px;
+            }
+
+            .search-hero {
+                padding: 24px 18px;
+            }
+
+            .results-wrap {
+                padding: 0 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ══════════════════════════════════════════
+         NAVBAR
+    ══════════════════════════════════════════ -->
+    <nav class="nav">
+        <a class="nav-logo" href="/Home/Index">
+            <div class="nav-logo-box">➤</div>
+            <span class="nav-logo-text">ARS</span>
+        </a>
+
+        <div class="nav-pills">
+            <a class="nav-pill active" href="/Home/Index">Search Flights</a>
+            <a class="nav-pill" href="/Trips/Index">My Trips</a>
+            <a class="nav-pill" href="/Deals/Index">Deals &amp; Offers</a>
+            <a class="nav-pill" href="/Help/Index">Help Center</a>
+        </div>
+
+        <div class="nav-right">
+            <!-- Virtual Pocket -->
+            <div class="pocket-wrap">
+                <div class="pocket-btn">
+                    <span>💰</span>
+                    <div>
+                        <div class="pocket-label">POCKET</div>
+                        <div class="pocket-amount" id="pocketNav">₹15,000</div>
+                    </div>
+                </div>
+                <div class="pocket-dropdown">
+                    <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:0.96rem;color:#111;margin-bottom:3px;">💰 Virtual Pocket</div>
+                    <div style="font-size:0.7rem;color:#9ca3af;margin-bottom:12px;">Your ARS travel wallet</div>
+                    <div class="p-card">
+                        <div class="p-card-label">AVAILABLE BALANCE</div>
+                        <div class="p-card-amount" id="pocketCard">₹15,000</div>
+                    </div>
+                    <div style="font-size:0.68rem;font-weight:700;color:#6b7280;margin-bottom:6px;">Quick Top-up</div>
+                    <div class="topup-grid">
+                        <button class="topup-btn" onclick="addPocket(500)">₹500</button>
+                        <button class="topup-btn" onclick="addPocket(1000)">₹1k</button>
+                        <button class="topup-btn" onclick="addPocket(2000)">₹2k</button>
+                        <button class="topup-btn" onclick="addPocket(5000)">₹5k</button>
+                    </div>
+                    <button class="add-btn">+ Add Money</button>
+                </div>
+            </div>
+
+            <span class="nav-user">👤 @userEmail</span>
+            <a class="signout-btn" href="/Auth/Logout">Sign out</a>
+        </div>
+    </nav>
+
+    <!-- ══════════════════════════════════════════
+         SEARCH HERO
+    ══════════════════════════════════════════ -->
+    <div class="search-hero">
+        <div class="hero-inner">
+            <div class="sh-title">✈ Discover Your Next Flight</div>
+            <div class="sh-sub">Find the best fares — Domestic &amp; International — priced in Indian Rupees</div>
+            <div class="type-tabs-wrap">
+                <!-- Domestic / International toggle -->
+                <div class="type-tabs" style="margin-bottom:18px;">
+                    <button class="type-tab active" id="tabDom" onclick="switchType('domestic')">🇮🇳 Domestic</button>
+                    <button class="type-tab" id="tabIntl" onclick="switchType('international')">🌍 International</button>
+                </div>
+            </div>
+
+            <!-- Search card -->
+            <div class="search-card" id="searchCard">
+                <div class="trip-opts">
+                    <button class="trip-opt active" id="optOneWay" onclick="setTripMode('oneway')">One Way</button>
+                    <button class="trip-opt" id="optRoundTrip" onclick="setTripMode('roundtrip')">Round Trip</button>
+                    <button class="trip-opt" id="optMultiCity" onclick="setTripMode('multicity')">Multi-City</button>
+                </div>
+                <!-- RETURN DATE ROW (hidden by default) -->
+                <div id="returnDateRow" style="display:none; margin-bottom:12px;">
+                    <div class="field-wrap" style="max-width:200px;">
+                        <label>Return Date</label>
+                        <input type="date" id="returnDate" value="2026-04-22" />
+                    </div>
+                </div>
+                <!-- MULTI-CITY INFO (hidden by default) -->
+                <div id="multiCityInfo" style="display:none; background:#f8f9fb; border-radius:12px; padding:12px 16px; margin-bottom:12px; font-size:0.8rem; color:#6b7280;">
+                    ✈ Multi-City: Add up to 3 legs. Each leg is searched separately.
+                </div>
+                <div class="search-row">
+                    <!-- FROM -->
+                    <div class="field-wrap">
+                        <label>From</label>
+                        <div class="pos-rel">
+                            <div class="city-trigger" onclick="toggleCity('from')" id="fromTrigger">
+                                <span id="fromVal">Mumbai (BOM)</span>
+                                <span class="caret">▼</span>
+                            </div>
+                            <div class="city-popover" id="fromPop">
+                                <input class="city-search" id="fromSearch" placeholder="Search city..." oninput="filterCities('from',this.value)" />
+                                <div class="city-list" id="fromList"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SWAP -->
+                    <button class="swap-btn" onclick="swapCities()" title="Swap">⇄</button>
+
+                    <!-- TO -->
+                    <div class="field-wrap">
+                        <label>To</label>
+                        <div class="pos-rel">
+                            <div class="city-trigger" onclick="toggleCity('to')" id="toTrigger">
+                                <span id="toVal">Delhi (DEL)</span>
+                                <span class="caret">▼</span>
+                            </div>
+                            <div class="city-popover" id="toPop">
+                                <input class="city-search" id="toSearch" placeholder="Search city..." oninput="filterCities('to',this.value)" />
+                                <div class="city-list" id="toList"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DATE -->
+                    <div class="field-wrap">
+                        <label>Departure Date</label>
+                        <input type="date" id="travelDate" value="2026-04-15" />
+                    </div>
+
+                    <!-- PAX -->
+                    <div class="field-wrap">
+                        <label>Passengers</label>
+                        <select id="paxCount">
+                            <option value="1">1 Passenger</option>
+                            <option value="2">2 Passengers</option>
+                            <option value="3">3 Passengers</option>
+                            <option value="4">4 Passengers</option>
+                            <option value="5">5 Passengers</option>
+                            <option value="6">6 Passengers</option>
+                        </select>
+                    </div>
+
+                    <!-- SEARCH BTN -->
+                    <div class="field-wrap" style="align-self:end;">
+                        <button class="search-btn" id="searchBtn" onclick="doSearch()">
+                            🔍 Search Flights
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div><!-- end hero-inner -->
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         RESULTS
+    ══════════════════════════════════════════ -->
+    <div class="results-wrap" id="resultsWrap" style="display:none;">
+
+        <!-- Banner -->
+        <div class="results-banner rb-dom" id="resultsBanner">
+            <span id="bannerEmoji">🇮🇳</span>
+            <div>
+                <span style="font-weight:700;font-size:0.88rem;color:#111;" id="bannerTitle">Domestic Flights</span>
+                <span style="font-size:0.78rem;color:#9ca3af;margin-left:8px;" id="bannerRoute"></span>
+            </div>
+            <span style="margin-left:auto;font-size:0.72rem;color:#9ca3af;" id="bannerCount"></span>
+        </div>
+
+        <!-- Airline filter chips -->
+        <div class="filter-row">
+            <div class="filter-label">Filter by Airline</div>
+            <div class="chips" id="airlineChips"></div>
+        </div>
+
+        <!-- Sort + count -->
+        <div class="results-header">
+            <div class="results-count" id="resultsCount">0 flights found</div>
+            <div class="sort-btns">
+                <span class="sort-lbl">Sort:</span>
+                <button class="sort-btn active" id="sortPrice" onclick="setSort('price',this)">💰 Cheapest</button>
+                <button class="sort-btn" id="sortDep" onclick="setSort('dep',this)">⏰ Earliest</button>
+                <button class="sort-btn" id="sortDur" onclick="setSort('dur',this)">⚡ Fastest</button>
+            </div>
+        </div>
+
+        <!-- Flight cards -->
+        <div id="flightList"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         BOOKING MODAL
+    ══════════════════════════════════════════ -->
+    <div class="overlay" id="bookingOverlay">
+        <div class="modal" id="bookingModal">
+            <div class="m-steps" id="mSteps"></div>
+            <div class="m-body" id="mBody"></div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════
+         SUCCESS OVERLAY
+    ══════════════════════════════════════════ -->
+    <div class="success-overlay" id="successOverlay">
+        <div class="success-card">
+            <div class="s-icon">✓</div>
+            <div class="s-title">Booking Confirmed!</div>
+            <div class="s-detail" id="sRoute"></div>
+            <div class="s-detail" id="sAmount" style="font-weight:700;color:#111;font-size:0.9rem;margin-top:4px;"></div>
+            <div class="s-detail" id="sMeal"></div>
+            <div class="s-detail" id="sId"></div>
+            <div class="s-detail" id="sSeat" style="color:#111;font-weight:600;"></div>
+            <div class="s-pocket" id="sPocket"></div>
+            <button class="s-btn" onclick="location.href='/Trips/Index'">View My Trips →</button>
+            <br /><br />
+            <button class="s-btn" style="background:#f3f4f6;color:#111;" onclick="document.getElementById('successOverlay').classList.remove('open')">Book Another</button>
+        </div>
+    </div>
+
+    <script>
+        /* ═══════════════════════════════════════════════════════════
+           CONFIGURATION
+        ═══════════════════════════════════════════════════════════ */
+        const API   = '@apiBase';
+        const UID   = @userId;
+        const EMAIL = '@userEmail';
+
+        let pocketBalance = 15000;
+        let flightType    = 'domestic';
+        let allFlights    = [];
+        let shownFlights  = [];
+        let activeAirline = 'All';
+        let activeSort    = 'price';
+        let selFlight     = null;
+        let step          = 1;
+
+        // Passenger / payment state
+        let pax = { first:'', last:'', email:'', phone:'', idType:'Aadhaar', idNumber:'', meal:'No Meal' };
+        let pay = { tab:'upi', upiApp:'gpay', upiId:'', bank:'sbi', wallet:'paytm', emi:3, cardNo:'', cardExp:'', cardCvv:'', cardName:'' };
+
+        /* ═══════════════════════════════════════════════════════════
+           CITY DATA
+        ═══════════════════════════════════════════════════════════ */
+        const DOM_CITIES = [
+            'Ahmedabad (AMD)','Amritsar (ATQ)','Aurangabad (IXU)','Bagdogra (IXB)',
+            'Bengaluru (BLR)','Bhopal (BHO)','Bhubaneswar (BBI)','Chandigarh (IXC)',
+            'Chennai (MAA)','Coimbatore (CJB)','Dehradun (DED)','Delhi (DEL)',
+            'Dibrugarh (DIB)','Goa (GOI)','Guwahati (GAU)','Hyderabad (HYD)',
+            'Indore (IDR)','Jaipur (JAI)','Jammu (IXJ)','Jodhpur (JDH)',
+            'Kochi (COK)','Kolkata (CCU)','Kozhikode (CCJ)','Leh (IXL)',
+            'Lucknow (LKO)','Madurai (IXM)','Mangalore (IXE)','Mumbai (BOM)',
+            'Nagpur (NAG)','Patna (PAT)','Port Blair (IXZ)','Pune (PNQ)',
+            'Raipur (RPR)','Ranchi (IXR)','Srinagar (SXR)','Surat (STV)',
+            'Thiruvananthapuram (TRV)','Udaipur (UDR)','Vadodara (BDQ)',
+            'Varanasi (VNS)','Vijayawada (VGA)','Visakhapatnam (VTZ)'
+        ];
+        const INTL_CITIES = [
+            'Abu Dhabi (AUH)','Amsterdam (AMS)','Auckland (AKL)','Bahrain (BAH)',
+            'Bangkok (BKK)','Barcelona (BCN)','Beijing (PEK)','Berlin (BER)',
+            'Brussels (BRU)','Budapest (BUD)','Cairo (CAI)','Cape Town (CPT)',
+            'Chicago (ORD)','Colombo (CMB)','Copenhagen (CPH)','Dallas (DFW)',
+            'Dhaka (DAC)','Doha (DOH)','Dubai (DXB)','Dublin (DUB)',
+            'Frankfurt (FRA)','Geneva (GVA)','Hong Kong (HKG)','Istanbul (IST)',
+            'Jakarta (CGK)','Johannesburg (JNB)','Kathmandu (KTM)','Kuala Lumpur (KUL)',
+            'Kuwait City (KWI)','Lagos (LOS)','London (LHR)','Los Angeles (LAX)',
+            'Male (MLE)','Manchester (MAN)','Manila (MNL)','Melbourne (MEL)',
+            'Mexico City (MEX)','Miami (MIA)','Milan (MXP)','Moscow (SVO)',
+            'Munich (MUC)','Muscat (MCT)','Nairobi (NBO)','New York (JFK)',
+            'Osaka (KIX)','Oslo (OSL)','Paris (CDG)','Prague (PRG)',
+            'Riyadh (RUH)','Rome (FCO)','San Francisco (SFO)','Seoul (ICN)',
+            'Shanghai (PVG)','Singapore (SIN)','Stockholm (ARN)','Sydney (SYD)',
+            'Taipei (TPE)','Tehran (IKA)','Tokyo (NRT)','Toronto (YYZ)',
+            'Vancouver (YVR)','Vienna (VIE)','Warsaw (WAW)','Zurich (ZRH)'
+        ];
+
+        /* ═══════════════════════════════════════════════════════════
+           AIRLINE METADATA
+        ═══════════════════════════════════════════════════════════ */
+        const AIRLINES = {
+            'IndiGo':             { code:'6E', color:'#1900ff', bg:'#eef0ff' },
+            'Air India':          { code:'AI', color:'#c8102e', bg:'#fff0f2' },
+            'SpiceJet':           { code:'SG', color:'#e85d04', bg:'#fff4ee' },
+            'Vistara':            { code:'UK', color:'#6b0f8c', bg:'#f6eeff' },
+            'GoFirst':            { code:'G8', color:'#e63946', bg:'#fff0f1' },
+            'AirAsia India':      { code:'I5', color:'#d00000', bg:'#fff0f0' },
+            'Emirates':           { code:'EK', color:'#c8102e', bg:'#fff0f2' },
+            'Singapore Airlines': { code:'SQ', color:'#1a3a6b', bg:'#eef2ff' },
+            'Qatar Airways':      { code:'QR', color:'#5c0632', bg:'#fdf0f5' },
+            'British Airways':    { code:'BA', color:'#075aaa', bg:'#eef6ff' },
+        };
+
+
+        /* ═══════════════════════════════════════════════════════════
+           HELPERS
+        ═══════════════════════════════════════════════════════════ */
+        const inr = n => '₹' + Number(n).toLocaleString('en-IN');
+        function foodEmoji(f) {
+            if (!f || f === 'No Meal') return '🚫';
+            if (f.includes('Non-Veg') || f.includes('Halal') || f.includes('Seafood')) return '🍗';
+            if (f.includes('Jain') || f.includes('Hindu') || f.includes('Veg')) return '🥦';
+            if (f.includes('Diabetic') || f.includes('Low')) return '💊';
+            if (f.includes('Gluten')) return '🌾';
+            if (f.includes('Kosher')) return '✡️';
+            return '📦';
+        }
+        function cities() { return flightType === 'domestic' ? DOM_CITIES : INTL_CITIES; }
+
+        /* ═══════════════════════════════════════════════════════════
+           POCKET
+        ═══════════════════════════════════════════════════════════ */
+        function updatePocket() {
+            const s = inr(pocketBalance);
+            document.getElementById('pocketNav').textContent  = s;
+            document.getElementById('pocketCard').textContent = s;
+        }
+        function addPocket(n) { pocketBalance += n; updatePocket(); }
+
+        /* ═══════════════════════════════════════════════════════════
+           CITY DROPDOWNS
+        ═══════════════════════════════════════════════════════════ */
+        function buildCityList(side, filter = '') {
+            const list = cities().filter(c => c.toLowerCase().includes(filter.toLowerCase()));
+            const sel  = document.getElementById(side + 'Val').textContent;
+            document.getElementById(side + 'List').innerHTML =
+                list.map(c => `<div class="city-opt${c === sel ? ' sel' : ''}" onclick="pickCity('${side}','${c}')">${c}</div>`).join('');
+        }
+        function toggleCity(side) {
+            const pop   = document.getElementById(side + 'Pop');
+            const other = side === 'from' ? 'to' : 'from';
+            document.getElementById(other + 'Pop').classList.remove('open');
+            const isOpen = pop.classList.toggle('open');
+            if (isOpen) {
+                document.getElementById(side + 'Search').value = '';
+                buildCityList(side);
+                document.getElementById(side + 'Search').focus();
+            }
+        }
+        function filterCities(side, v) { buildCityList(side, v); }
+        function pickCity(side, c) {
+            document.getElementById(side + 'Val').textContent = c;
+            document.getElementById(side + 'Pop').classList.remove('open');
+        }
+        function swapCities() {
+            const f = document.getElementById('fromVal').textContent;
+            const t = document.getElementById('toVal').textContent;
+            document.getElementById('fromVal').textContent = t;
+            document.getElementById('toVal').textContent   = f;
+        }
+        document.addEventListener('click', e => {
+            if (!e.target.closest('.pos-rel')) {
+                document.querySelectorAll('.city-popover').forEach(p => p.classList.remove('open'));
+            }
+        });
+
+        /* ═══════════════════════════════════════════════════════════
+           TAB SWITCH
+        ═══════════════════════════════════════════════════════════ */
+        /* ═══════════════════════════════════════════════════════════
+           TRIP MODE (One Way / Round Trip / Multi-City)
+        ═══════════════════════════════════════════════════════════ */
+        let tripMode = 'oneway';
+        function setTripMode(mode) {
+            tripMode = mode;
+            document.getElementById('optOneWay').classList.toggle('active',    mode === 'oneway');
+            document.getElementById('optRoundTrip').classList.toggle('active', mode === 'roundtrip');
+            document.getElementById('optMultiCity').classList.toggle('active', mode === 'multicity');
+            document.getElementById('returnDateRow').style.display  = mode === 'roundtrip' ? 'block' : 'none';
+            document.getElementById('multiCityInfo').style.display  = mode === 'multicity' ? 'block' : 'none';
+        }
+
+        function switchType(type) {
+            flightType = type;
+            document.getElementById('tabDom').className  = 'type-tab' + (type === 'domestic'      ? ' active' : '');
+            document.getElementById('tabIntl').className = 'type-tab' + (type === 'international' ? ' active' : '');
+            document.getElementById('searchCard').className = 'search-card' + (type === 'international' ? ' intl' : '');
+            // Reset cities to sensible defaults
+            document.getElementById('fromVal').textContent = type === 'domestic' ? 'Mumbai (BOM)' : 'Mumbai (BOM)';
+            document.getElementById('toVal').textContent   = type === 'domestic' ? 'Delhi (DEL)'  : 'Dubai (DXB)';
+            document.getElementById('resultsWrap').style.display = 'none';
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           SEARCH
+        ═══════════════════════════════════════════════════════════ */
+        async function doSearch() {
+            const from = document.getElementById('fromVal').textContent;
+            const to   = document.getElementById('toVal').textContent;
+            const type = flightType === 'domestic' ? 'Domestic' : 'International';
+            const btn  = document.getElementById('searchBtn');
+            btn.innerHTML = '⏳ Searching...';
+            btn.disabled  = true;
+
+            try {
+                const srcName = from.split(' (')[0];
+                const dstName = to.split(' (')[0];
+                const url = `${API}/api/flights/search?source=${encodeURIComponent(srcName)}&destination=${encodeURIComponent(dstName)}&flightType=${type}`;
+                const res = await fetch(url);
+                if (res.ok) {
+                    allFlights = await res.json();
+                    // No fallback — show empty results from DB
+                } else {
+                    allFlights = [];
+                }
+            } catch { allFlights = []; }
+
+            shownFlights  = [...allFlights];
+            activeAirline = 'All';
+            activeSort    = 'price';
+            document.getElementById('sortPrice').className = 'sort-btn active';
+            document.getElementById('sortDep').className   = 'sort-btn';
+            document.getElementById('sortDur').className   = 'sort-btn';
+
+            renderBanner(from, to, type);
+            renderChips();
+            applySort();
+            document.getElementById('resultsWrap').style.display = 'block';
+            document.getElementById('resultsWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            btn.innerHTML = '🔍 Search Flights';
+            btn.disabled  = false;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           BANNER
+        ═══════════════════════════════════════════════════════════ */
+        function renderBanner(from, to, type) {
+            const isIntl = type === 'International';
+            const banner = document.getElementById('resultsBanner');
+            banner.className = 'results-banner ' + (isIntl ? 'rb-intl' : 'rb-dom');
+            document.getElementById('bannerEmoji').textContent = isIntl ? '🌍' : '🇮🇳';
+            document.getElementById('bannerTitle').textContent = isIntl ? 'International Flights' : 'Domestic Flights';
+            document.getElementById('bannerRoute').textContent = `${from} → ${to}`;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           AIRLINE CHIPS
+        ═══════════════════════════════════════════════════════════ */
+        function renderChips() {
+            const airlines = ['All', ...new Set(allFlights.map(f => f.airline))];
+            document.getElementById('airlineChips').innerHTML = airlines.map(a => {
+                const m  = AIRLINES[a] || { code: a.slice(0,2), color:'#555', bg:'#f3f4f6' };
+                const on = a === activeAirline;
+                if (a === 'All') return `<button class="chip${on?' active':''}" onclick="filterAirline('All')">All Airlines</button>`;
+                const codeBg  = on ? 'rgba(255,255,255,0.2)' : m.bg;
+                const codeClr = on ? '#fff' : m.color;
+                return `<button class="chip${on?' active':''}" onclick="filterAirline('${a}')">
+                    <span class="chip-badge" style="background:${codeBg};color:${codeClr};">${m.code}</span>${a}
+                </button>`;
+            }).join('');
+        }
+        function filterAirline(a) {
+            activeAirline = a;
+            shownFlights  = a === 'All' ? [...allFlights] : allFlights.filter(f => f.airline === a);
+            renderChips();
+            applySort();
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           SORT
+        ═══════════════════════════════════════════════════════════ */
+        function setSort(key, btn) {
+            activeSort = key;
+            document.querySelectorAll('.sort-btn').forEach(b => b.className = 'sort-btn');
+            btn.className = 'sort-btn active';
+            applySort();
+        }
+        function applySort() {
+            const list = [...shownFlights];
+            if (activeSort === 'price') list.sort((a,b) => a.price - b.price);
+            if (activeSort === 'dep')   list.sort((a,b) => (a.departureTime||'').localeCompare(b.departureTime||''));
+            if (activeSort === 'dur')   list.sort((a,b) => parseDur(a.duration) - parseDur(b.duration));
+            document.getElementById('resultsCount').textContent = `${list.length} flight${list.length !== 1 ? 's' : ''} found`;
+            document.getElementById('bannerCount').textContent  = `${list.length} results`;
+            renderCards(list);
+        }
+        function parseDur(d = '') {
+            const m = d.match(/(\d+)h\s*(\d*)m?/);
+            return m ? parseInt(m[1]) * 60 + parseInt(m[2] || 0) : 0;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           FLIGHT CARDS
+        ═══════════════════════════════════════════════════════════ */
+        function renderCards(flights) {
+            if (!flights.length) {
+                document.getElementById('flightList').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">✈</div>
+                        <div class="empty-title">No flights found</div>
+                        <div>Try different cities or dates</div>
+                    </div>`;
+                return;
+            }
+            const isIntl = flightType === 'international';
+            document.getElementById('flightList').innerHTML = flights.map(f => {
+                const m      = AIRLINES[f.airline] || { code:'?', color:'#555', bg:'#f3f4f6' };
+                const foods  = (f.foodOptions||'').split(',').map(x => x.trim()).filter(Boolean);
+                const nonMeal = foods.filter(x => x !== 'No Meal');
+                const mealHTML = nonMeal.slice(0, 2).map(fm => `<span class="meal-tag">${foodEmoji(fm)} ${fm}</span>`).join('') +
+                                 (nonMeal.length > 2 ? `<span class="meal-tag" style="background:#f3f4f6;color:#9ca3af;">+${nonMeal.length-2}</span>` : '');
+                const dep    = (f.departureTime||'').toString().substring(0,5);
+                const arr    = (f.arrivalTime||'').toString().substring(0,5);
+                const src    = (f.source||'').split(' (')[0];
+                const dst    = (f.destination||'').split(' (')[0];
+                const seats  = f.availableSeats || 0;
+                const seatClass = seats <= 10 ? 'tag-seats-low' : 'tag-seats-ok';
+                const seatText  = seats <= 10 ? `⚠ Only ${seats} seats left!` : `${seats} seats available`;
+                const canPocket = pocketBalance >= f.price;
+                const nonstop   = (f.stops||'Non-stop') === 'Non-stop';
+
+                return `
+                <div class="fc">
+                  <div class="fc-body">
+                    <div class="fc-badge" style="background:${m.bg};border-color:${m.color}44;color:${m.color};">${m.code}</div>
+                    <div class="fc-info">
+                      <div class="fc-airline">${f.airline}</div>
+                      <div class="fc-fn">${f.flightNumber} · ${f.aircraft||''}</div>
+                      <div class="fc-meals">${mealHTML}</div>
+                    </div>
+                    <div class="fc-route">
+                      <div class="rt-time"><div class="big">${dep}</div><div class="city">${src}</div></div>
+                      <div class="rt-mid">
+                        <div class="rt-dur">${f.duration}</div>
+                        <div class="rt-line"><div class="rt-dot" style="background:${nonstop?'#111':'#d1d5db'};"></div></div>
+                        <div class="rt-stops" style="color:${nonstop?'#111':'#9ca3af'};">${f.stops||'Non-stop'}</div>
+                      </div>
+                      <div class="rt-time"><div class="big">${arr}</div><div class="city">${dst}</div></div>
+                    </div>
+                    <div class="fc-right">
+                      <div class="fc-price">
+                        <div class="amount">${inr(f.price)}</div>
+                        <div class="per">per person · taxes incl.</div>
+                        ${canPocket ? '<div class="pocket-hint">💰 Pay via Pocket</div>' : ''}
+                      </div>
+                      <button class="book-btn" onclick='openBooking(${JSON.stringify(f)})'>Book Now</button>
+                    </div>
+                  </div>
+                  <div class="fc-footer">
+                    <span>${f.aircraft||''}</span>
+                    <span>·</span>
+                    <span class="tag ${seatClass}">${seatText}</span>
+                    <span>·</span>
+                    <span>🍽 ${foods.length} meal options</span>
+                    ${nonstop ? '<span>·</span><span class="tag tag-nonstop">Non-stop</span>' : ''}
+                    ${isIntl  ? '<span>·</span><span class="tag tag-intl">🌍 International</span>' : ''}
+                  </div>
+                </div>`;
+            }).join('');
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           BOOKING MODAL — open
+        ═══════════════════════════════════════════════════════════ */
+        function openBooking(f) {
+            selFlight = f;
+            step = 1;
+            const foods = (f.foodOptions||'').split(',').map(x=>x.trim()).filter(Boolean);
+            pax = { first:'', last:'', email:'', phone:'', idType:'Aadhaar', idNumber:'', meal: foods[0]||'No Meal' };
+            pay = { tab: pocketBalance >= f.price ? 'pocket' : 'upi', upiApp:'gpay', upiId:'', bank:'sbi', wallet:'paytm', emi:3, cardNo:'', cardExp:'', cardCvv:'', cardName:'' };
+            drawModal();
+            document.getElementById('bookingOverlay').classList.add('open');
+        }
+        function closeBooking() { document.getElementById('bookingOverlay').classList.remove('open'); }
+
+        /* ═══════════════════════════════════════════════════════════
+           BOOKING MODAL — render steps
+        ═══════════════════════════════════════════════════════════ */
+        function drawModal() {
+            const f   = selFlight;
+            const m   = AIRLINES[f.airline] || { code:'?', color:'#555' };
+            const dep = (f.departureTime||'').toString().substring(0,5);
+            const arr = (f.arrivalTime||'').toString().substring(0,5);
+            const src = (f.source||'').split(' (')[0];
+            const dst = (f.destination||'').split(' (')[0];
+
+            // Steps
+            document.getElementById('mSteps').innerHTML = `
+                <div class="m-step-num ${step>=1?'done':'todo'}">1</div>
+                <span class="m-step-label" style="color:${step>=1?'#111':'#9ca3af'}">Details</span>
+                <div class="m-step-line" style="background:${step>1?'#111':'#e5e7eb'};"></div>
+                <div class="m-step-num ${step>=2?'done':'todo'}">2</div>
+                <span class="m-step-label" style="color:${step>=2?'#111':'#9ca3af'}">Payment</span>
+                <div class="m-step-line" style="background:${step>2?'#111':'#e5e7eb'};"></div>
+                <div class="m-step-num ${step>=3?'done':'todo'}">3</div>
+                <span class="m-step-label" style="color:${step>=3?'#111':'#9ca3af'}">Done</span>
+                <button class="m-close" onclick="closeBooking()">×</button>`;
+
+            const strip = `
+                <div class="m-flight-strip">
+                  <div class="mfs-left">
+                    <div class="mfs-airline">
+                      <div class="mfs-code" style="background:${m.color};color:#fff;">${m.code}</div>
+                      ${f.airline} · ${f.flightNumber}
+                    </div>
+                    <div class="mfs-route">${src} → ${dst} &nbsp;·&nbsp; ${dep}–${arr} &nbsp;·&nbsp; ${f.duration}</div>
+                  </div>
+                  <div class="mfs-price">${inr(f.price)}</div>
+                </div>`;
+
+            if (step === 1) drawStep1(strip, f);
+            if (step === 2) drawStep2(strip, f);
+        }
+
+        /* ─── STEP 1: Passenger Details ─── */
+        function drawStep1(strip, f) {
+            const foods = (f.foodOptions||'').split(',').map(x=>x.trim()).filter(Boolean);
+            const mealChips = foods.map(fm =>
+                `<button class="meal-chip ${pax.meal===fm?'active':''}" onclick="pax.meal='${fm}';drawModal()">${foodEmoji(fm)} ${fm}</button>`
+            ).join('');
+
+            document.getElementById('mBody').innerHTML = `
+                ${strip}
+                <div class="sec-title">Passenger Details</div>
+                <div class="grid-2">
+                  <div class="field"><label>First Name *</label><input value="${pax.first}" oninput="pax.first=this.value" placeholder="Ravi"/></div>
+                  <div class="field"><label>Last Name *</label><input value="${pax.last}" oninput="pax.last=this.value" placeholder="Sharma"/></div>
+                </div>
+                <div class="grid-2" style="margin-bottom:13px;">
+                  <div class="field"><label>Email *</label><input type="email" value="${pax.email}" oninput="pax.email=this.value" placeholder="ravi@email.com"/></div>
+                  <div class="field"><label>Mobile *</label><input value="${pax.phone}" oninput="pax.phone=this.value" placeholder="+91 98765 43210"/></div>
+                </div>
+
+                <div class="id-box">
+                  <div style="font-size:0.7rem;font-weight:700;color:#374151;margin-bottom:8px;">🪪 Government ID — Required for Boarding</div>
+                  <div class="id-tabs">
+                    <button class="id-tab ${pax.idType==='Aadhaar'?'active':''}" onclick="pax.idType='Aadhaar';pax.idNumber='';drawModal()">Aadhaar Card</button>
+                    <button class="id-tab ${pax.idType==='PAN Card'?'active':''}" onclick="pax.idType='PAN Card';pax.idNumber='';drawModal()">PAN Card</button>
+                  </div>
+                  <div class="field">
+                    <label>${pax.idType} Number *</label>
+                    <input value="${pax.idNumber}" oninput="pax.idNumber=this.value.toUpperCase()"
+                           placeholder="${pax.idType==='Aadhaar'?'1234 5678 9012':'ABCDE1234F'}"
+                           maxlength="${pax.idType==='Aadhaar'?14:10}"
+                           style="letter-spacing:1.5px;"/>
+                    <div style="font-size:0.6rem;color:#9ca3af;margin-top:3px;">
+                      ${pax.idType==='Aadhaar'?'12-digit Aadhaar number (UIDAI). Encrypted &amp; secure.':'10-character PAN (e.g. ABCDE1234F). Required by DGCA.'}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="meal-box">
+                  <div style="font-size:0.7rem;font-weight:700;color:#374151;margin-bottom:8px;">🍽 Meal Preference</div>
+                  <div class="meal-chips">${mealChips}</div>
+                </div>
+
+                <button class="btn-continue" onclick="goStep2()">Continue to Payment →</button>`;
+        }
+
+        function goStep2() {
+            if (!pax.first.trim() || !pax.last.trim()) { alert('Please enter first and last name.'); return; }
+            if (!pax.email.trim())                      { alert('Please enter email address.'); return; }
+            if (!pax.idNumber.trim())                   { alert('Please enter your ' + pax.idType + ' number.'); return; }
+            step = 2; drawModal();
+        }
+
+        /* ─── STEP 2: Payment ─── */
+        function drawStep2(strip, f) {
+            const base  = Math.round(f.price * 0.85);
+            const tax   = Math.round(f.price * 0.12);
+            const conv  = Math.round(f.price * 0.03);
+            const total = f.price;
+
+            const tabsHTML = [
+                ['pocket','💰 Pocket'],['upi','📱 UPI'],['card','💳 Card'],
+                ['netbanking','🏦 Net Banking'],['wallet','👝 Wallet'],['emi','📅 EMI']
+            ].map(([id,lbl]) =>
+                `<button class="pay-tab ${pay.tab===id?'active':''}" onclick="pay.tab='${id}';drawModal()">${lbl}</button>`
+            ).join('');
+
+            let panelHTML = '';
+            if (pay.tab === 'pocket') {
+                const ok = pocketBalance >= total;
+                panelHTML = `<div class="pocket-pay">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                      <div style="font-size:0.8rem;font-weight:700;">💰 ARS Virtual Pocket</div>
+                      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;">${inr(pocketBalance)}</div>
+                    </div>
+                    ${ok
+                      ? `<div style="background:#dcfce7;border-radius:8px;padding:10px;font-size:0.78rem;color:#16a34a;font-weight:600;">✓ Sufficient balance. ${inr(pocketBalance-total)} remaining after booking.</div>`
+                      : `<div style="background:#fef2f2;border-radius:8px;padding:10px;font-size:0.78rem;color:#ef4444;font-weight:600;">✗ Insufficient balance. Need ${inr(total-pocketBalance)} more.</div>`
+                    }
+                </div>`;
+            } else if (pay.tab === 'upi') {
+                const apps = [['gpay','Google Pay','#4285f4'],['phonepe','PhonePe','#5f259f'],['paytm','Paytm','#00baf2'],['bhim','BHIM','#00796b']];
+                panelHTML = `<div class="pay-panel">
+                    <div class="pp-label">Select UPI App</div>
+                    <div class="upi-grid">${apps.map(([id,n,c]) =>
+                        `<div class="upi-app ${pay.upiApp===id?'active':''}" onclick="pay.upiApp='${id}';drawModal()">
+                            <div class="upi-logo" style="background:${c};">${id.slice(0,2).toUpperCase()}</div>
+                            <div class="upi-name">${n}</div>
+                        </div>`).join('')}
+                    </div>
+                    <div class="field"><label>UPI ID</label>
+                      <input value="${pay.upiId}" oninput="pay.upiId=this.value" placeholder="yourname@paytm"/>
+                    </div>
+                </div>`;
+            } else if (pay.tab === 'card') {
+                panelHTML = `<div class="pay-panel">
+                    <div class="pp-label">Card Details</div>
+                    <div style="display:flex;gap:6px;margin-bottom:12px;">
+                      ${['Visa','Mastercard','RuPay','Amex'].map(b=>
+                        `<div style="border:1.5px solid #e5e7eb;border-radius:7px;padding:3px 9px;font-size:0.64rem;font-weight:600;color:#374151;">${b}</div>`).join('')}
+                    </div>
+                    <div class="field" style="margin-bottom:9px;"><label>Card Number</label>
+                      <input value="${pay.cardNo}" oninput="pay.cardNo=this.value" placeholder="1234  5678  9012  3456" maxlength="19" style="letter-spacing:1.5px;"/>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;">
+                      <div class="field"><label>Expiry</label><input value="${pay.cardExp}" oninput="pay.cardExp=this.value" placeholder="MM/YY" maxlength="5"/></div>
+                      <div class="field"><label>CVV</label><input type="password" value="${pay.cardCvv}" oninput="pay.cardCvv=this.value" placeholder="•••" maxlength="4"/></div>
+                      <div class="field"><label>Name on Card</label><input value="${pay.cardName}" oninput="pay.cardName=this.value" placeholder="Full Name"/></div>
+                    </div>
+                </div>`;
+            } else if (pay.tab === 'netbanking') {
+                const banks = [['sbi','SBI','#22577a'],['hdfc','HDFC','#004c97'],['icici','ICICI','#f26b21'],['axis','Axis','#800000'],['kotak','Kotak','#ed1c24'],['pnb','PNB','#1c3f94'],['bob','BOB','#f7841e'],['canara','Canara','#007dc3']];
+                panelHTML = `<div class="pay-panel">
+                    <div class="pp-label">Select Bank</div>
+                    <div class="bank-grid">${banks.map(([id,n,c]) =>
+                        `<div class="bank-opt ${pay.bank===id?'active':''}" onclick="pay.bank='${id}';drawModal()">
+                            <div class="bank-logo" style="background:${c};">${n.slice(0,3)}</div>
+                            <span class="bank-name">${n} Bank</span>
+                        </div>`).join('')}
+                    </div>
+                </div>`;
+            } else if (pay.tab === 'wallet') {
+                const wallets = [['paytm','Paytm','#00baf2'],['mobikwik','MobiKwik','#ef5b25'],['freecharge','Freecharge','#f7971e'],['amazonpay','Amazon Pay','#ff9900'],['airtel','Airtel Money','#e40000'],['jio','JioMoney','#0066c0']];
+                panelHTML = `<div class="pay-panel">
+                    <div class="pp-label">Select Wallet</div>
+                    <div class="wallet-grid">${wallets.map(([id,n,c]) =>
+                        `<div class="wallet-opt ${pay.wallet===id?'active':''}" onclick="pay.wallet='${id}';drawModal()">
+                            <div class="upi-logo" style="background:${c};">${n.slice(0,2).toUpperCase()}</div>
+                            <div class="upi-name">${n}</div>
+                        </div>`).join('')}
+                    </div>
+                </div>`;
+            } else if (pay.tab === 'emi') {
+                panelHTML = `<div class="pay-panel">
+                    <div class="pp-label">Select EMI Plan</div>
+                    ${[3,6,9,12].map(mo => `
+                    <div class="emi-opt ${pay.emi===mo?'active':''}" onclick="pay.emi=${mo};drawModal()">
+                      <div>
+                        <div style="font-size:0.82rem;font-weight:600;">${mo} Months EMI</div>
+                        <div style="font-size:0.64rem;color:#9ca3af;margin-top:2px;">0% interest on select cards</div>
+                      </div>
+                      <div style="text-align:right;">
+                        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;">${inr(Math.round(total/mo))}/mo</div>
+                        <div style="font-size:0.6rem;color:#9ca3af;">Total ${inr(total)}</div>
+                      </div>
+                    </div>`).join('')}
+                </div>`;
+            }
+
+            const disablePay = pay.tab === 'pocket' && pocketBalance < total;
+
+            document.getElementById('mBody').innerHTML = `
+                ${strip}
+                <div class="sec-title">Choose Payment Method</div>
+                <div class="pay-tabs">${tabsHTML}</div>
+                ${panelHTML}
+                <div class="order-sum">
+                  <div style="font-size:0.68rem;font-weight:700;color:#374151;margin-bottom:9px;">ORDER SUMMARY</div>
+                  <div class="os-row"><span class="os-label">Base fare</span><span class="os-val">${inr(base)}</span></div>
+                  <div class="os-row"><span class="os-label">Taxes &amp; surcharges (12%)</span><span class="os-val">${inr(tax)}</span></div>
+                  <div class="os-row"><span class="os-label">Convenience fee (3%)</span><span class="os-val">${inr(conv)}</span></div>
+                  <div class="os-row"><span class="os-label">Meal (${pax.meal})</span><span class="os-val" style="color:#16a34a;">Included</span></div>
+                  <div class="os-divider"></div>
+                  <div class="os-total">
+                    <span class="os-total-label">Total</span>
+                    <span class="os-total-val">${inr(total)}</span>
+                  </div>
+                  ${pay.tab==='pocket'&&pocketBalance>=total
+                    ? `<div style="margin-top:6px;font-size:0.68rem;color:#16a34a;font-weight:600;">💰 Balance after: ${inr(pocketBalance-total)}</div>`
+                    : ''}
+                </div>
+                <div class="m-actions">
+                  <button class="btn-back" onclick="step=1;drawModal()">← Back</button>
+                  <button class="btn-pay" ${disablePay?'disabled':''} onclick="${disablePay?'':'confirmPay()'}">
+                    Pay ${inr(total)} →
+                  </button>
+                </div>`;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           CONFIRM PAYMENT
+        ═══════════════════════════════════════════════════════════ */
+        async function confirmPay() {
+            const f    = selFlight;
+            const seat = `${Math.floor(Math.random()*35)+1}${String.fromCharCode(65+Math.floor(Math.random()*6))}`;
+
+            // Save to API
+            try {
+                await fetch(`${API}/api/bookings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        flightId:      f.flightId,
+                        userId:        UID,
+                        totalAmount:   f.price,
+                        mealPreference: pax.meal,
+                        seatNumber:    seat,
+                        paymentMethod: pay.tab,
+                        idType:        pax.idType,
+                        idNumber:      pax.idNumber,
+                        passenger:     { firstName: pax.first, lastName: pax.last, email: pax.email, phone: pax.phone }
+                    })
+                });
+            } catch { /* demo mode — no API */ }
+
+            if (pay.tab === 'pocket') { pocketBalance -= f.price; updatePocket(); }
+
+            closeBooking();
+
+            const src = (f.source||'').split(' (')[0];
+            const dst = (f.destination||'').split(' (')[0];
+            document.getElementById('sRoute').textContent  = `✈ ${src} → ${dst}`;
+            document.getElementById('sAmount').textContent = inr(f.price) + ' paid';
+            document.getElementById('sMeal').textContent   = `${foodEmoji(pax.meal)} Meal: ${pax.meal}`;
+            document.getElementById('sId').textContent     = `🪪 ${pax.idType}: ****${(pax.idNumber||'XXXX').slice(-4)}`;
+            document.getElementById('sSeat').textContent   = `💺 Seat: ${seat}`;
+            document.getElementById('sPocket').textContent = pay.tab === 'pocket'
+                ? `💰 Pocket balance remaining: ${inr(pocketBalance)}` : '';
+            document.getElementById('successOverlay').classList.add('open');
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           INIT: Build city lists on load
+        ═══════════════════════════════════════════════════════════ */
+        buildCityList('from');
+        buildCityList('to');
+    </script>
+</body>
+</html>

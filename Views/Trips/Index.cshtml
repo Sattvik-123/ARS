@@ -1,0 +1,1099 @@
+﻿@{
+    Layout = null;
+    var userEmail = Context.Session.GetString("UserEmail") ?? "Guest";
+    var bookings = ViewBag.Bookings as List<Dictionary<string, System.Text.Json.JsonElement>>
+                    ?? new List<Dictionary<string, System.Text.Json.JsonElement>>();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>ARS — My Trips</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            font-family: 'Inter',sans-serif;
+            background: #f5f5f5;
+            color: #111;
+            min-height: 100vh
+        }
+
+        /* NAV */
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            background: rgba(255,255,255,0.97);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid #ebebeb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 44px;
+            gap: 20px
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none
+        }
+
+        .nav-logo-box {
+            width: 30px;
+            height: 30px;
+            background: #111;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: .88rem
+        }
+
+        .nav-logo-text {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #111
+        }
+
+        .nav-pills {
+            display: flex;
+            gap: 2px;
+            background: #111;
+            border-radius: 50px;
+            padding: 4px
+        }
+
+        .nav-pill {
+            border: none;
+            cursor: pointer;
+            font-family: 'Inter',sans-serif;
+            font-size: .8rem;
+            font-weight: 600;
+            padding: 7px 18px;
+            border-radius: 50px;
+            background: transparent;
+            color: rgba(255,255,255,.5);
+            transition: all .18s;
+            white-space: nowrap;
+            text-decoration: none;
+            display: inline-block
+        }
+
+            .nav-pill.active {
+                background: #fff;
+                color: #111
+            }
+
+            .nav-pill:hover {
+                color: rgba(255,255,255,.85)
+            }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .nav-user {
+            font-size: .76rem;
+            color: #9ca3af
+        }
+
+        .signout-btn {
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 7px 16px;
+            font-size: .78rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none
+        }
+
+        /* HEADER */
+        .page-header {
+            background: #111;
+            padding: 40px 44px 36px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .page-header-left h1 {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 2rem;
+            color: #fff;
+            margin-bottom: 4px
+        }
+
+        .page-header-left p {
+            font-size: .85rem;
+            color: rgba(255,255,255,.45)
+        }
+
+        .header-search {
+            background: rgba(255,255,255,.1);
+            border: 1.5px solid rgba(255,255,255,.15);
+            border-radius: 50px;
+            padding: 9px 18px;
+            color: #fff;
+            font-size: .82rem;
+            width: 220px;
+            outline: none
+        }
+
+            .header-search::placeholder {
+                color: rgba(255,255,255,.4)
+            }
+
+        /* CONTENT */
+        .content {
+            max-width: 960px;
+            margin: 32px auto 80px;
+            padding: 0 24px
+        }
+
+        /* FILTER BAR */
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap
+        }
+
+        .filter-chip {
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            border-radius: 50px;
+            padding: 6px 16px;
+            font-size: .75rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #6b7280;
+            transition: all .15s
+        }
+
+            .filter-chip.active {
+                border-color: #111;
+                background: #111;
+                color: #fff
+            }
+
+        /* STATS */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4,1fr);
+            gap: 14px;
+            margin-bottom: 28px
+        }
+
+        .stat-card {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 16px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0
+        }
+
+            .stat-icon.blue {
+                background: #eff6ff
+            }
+
+            .stat-icon.green {
+                background: #f0fdf4
+            }
+
+            .stat-icon.red {
+                background: #fef2f2
+            }
+
+            .stat-icon.amber {
+                background: #fffbeb
+            }
+
+        .stat-text {
+        }
+
+        .stat-num {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.4rem;
+            color: #111
+        }
+
+        .stat-label {
+            font-size: .7rem;
+            color: #9ca3af;
+            margin-top: 1px
+        }
+
+        /* TRIP CARD */
+        .trip-card {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            transition: box-shadow .2s
+        }
+
+            .trip-card:hover {
+                box-shadow: 0 8px 32px rgba(0,0,0,.08)
+            }
+
+            .trip-card.cancelled {
+                opacity: .65
+            }
+
+        .card-header {
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f3f4f6
+        }
+
+        .card-airline-row {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .airline-logo {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .65rem;
+            font-weight: 700;
+            color: #374151;
+            text-align: center;
+            line-height: 1.2
+        }
+
+        .airline-name {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: .95rem
+        }
+
+        .flight-code {
+            font-size: .72rem;
+            color: #9ca3af;
+            margin-top: 1px
+        }
+
+        .card-badges {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: .68rem;
+            font-weight: 700
+        }
+
+        .badge-confirmed {
+            background: #dcfce7;
+            color: #16a34a
+        }
+
+        .badge-cancelled {
+            background: #fee2e2;
+            color: #dc2626
+        }
+
+        .booking-num {
+            font-size: .68rem;
+            color: #9ca3af;
+            font-weight: 500
+        }
+
+        /* ROUTE */
+        .card-body {
+            padding: 20px 24px
+        }
+
+        .route-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 18px
+        }
+
+        .route-end {
+            min-width: 90px
+        }
+
+        .route-time {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.5rem;
+            line-height: 1
+        }
+
+        .route-city {
+            font-size: .72rem;
+            color: #9ca3af;
+            margin-top: 4px
+        }
+
+        .route-mid {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px
+        }
+
+        .route-line-wrap {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .route-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            border: 2px solid #111;
+            flex-shrink: 0
+        }
+
+        .route-dash {
+            flex: 1;
+            border-top: 2px dashed #d1d5db
+        }
+
+        .plane-icon {
+            font-size: .95rem
+        }
+
+        .route-meta {
+            font-size: .68rem;
+            color: #9ca3af
+        }
+
+        /* DETAILS ROW */
+        .details-row {
+            display: flex;
+            gap: 0;
+            border-top: 1px solid #f3f4f6;
+            padding-top: 16px
+        }
+
+        .detail-item {
+            flex: 1;
+            padding: 0 16px;
+            border-right: 1px solid #f3f4f6
+        }
+
+            .detail-item:first-child {
+                padding-left: 0
+            }
+
+            .detail-item:last-child {
+                border-right: none
+            }
+
+        .detail-label {
+            font-size: .65rem;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            margin-bottom: 3px
+        }
+
+        .detail-value {
+            font-size: .82rem;
+            font-weight: 600;
+            color: #111
+        }
+
+        /* CARD FOOTER */
+        .card-footer {
+            padding: 14px 24px;
+            background: #fafafa;
+            border-top: 1px solid #f3f4f6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        .footer-price {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.2rem
+        }
+
+        .footer-actions {
+            display: flex;
+            gap: 8px
+        }
+
+        .btn-action {
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            border-radius: 50px;
+            padding: 6px 14px;
+            font-size: .72rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #374151;
+            transition: all .15s
+        }
+
+            .btn-action:hover {
+                border-color: #111;
+                color: #111
+            }
+
+            .btn-action.danger {
+                border-color: #fca5a5;
+                color: #dc2626
+            }
+
+                .btn-action.danger:hover {
+                    background: #fee2e2
+                }
+
+            .btn-action.primary {
+                background: #111;
+                color: #fff;
+                border-color: #111
+            }
+
+                .btn-action.primary:hover {
+                    background: #333
+                }
+
+        /* EMPTY */
+        .empty {
+            text-align: center;
+            padding: 80px 24px
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 16px
+        }
+
+        .empty h2 {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.5rem;
+            margin-bottom: 8px
+        }
+
+        .empty p {
+            color: #9ca3af;
+            margin-bottom: 24px
+        }
+
+        .search-btn {
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 28px;
+            font-size: .88rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block
+        }
+
+        /* BOARDING PASS MODAL */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.6);
+            z-index: 500;
+            align-items: center;
+            justify-content: center
+        }
+
+            .modal-overlay.open {
+                display: flex
+            }
+
+        .boarding-pass {
+            background: #fff;
+            border-radius: 24px;
+            width: 480px;
+            overflow: hidden;
+            position: relative
+        }
+
+        .bp-top {
+            background: #111;
+            padding: 28px 28px 20px;
+            color: #fff
+        }
+
+        .bp-airline {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.1rem;
+            margin-bottom: 4px
+        }
+
+        .bp-subtitle {
+            font-size: .72rem;
+            color: rgba(255,255,255,.5)
+        }
+
+        .bp-route {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 20px
+        }
+
+        .bp-city {
+            text-align: center
+        }
+
+        .bp-time {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 2rem
+        }
+
+        .bp-name {
+            font-size: .72rem;
+            color: rgba(255,255,255,.55);
+            margin-top: 2px
+        }
+
+        .bp-arrow {
+            flex: 1;
+            text-align: center;
+            font-size: 1.4rem;
+            opacity: .6
+        }
+
+        .bp-tear {
+            height: 2px;
+            background: repeating-linear-gradient(90deg,#e5e7eb 0,#e5e7eb 8px,transparent 8px,transparent 14px);
+            margin: 0
+        }
+
+        .bp-bottom {
+            padding: 20px 28px
+        }
+
+        .bp-grid {
+            display: grid;
+            grid-template-columns: repeat(3,1fr);
+            gap: 16px;
+            margin-bottom: 20px
+        }
+
+        .bp-field label {
+            font-size: .62rem;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: .06em
+        }
+
+        .bp-field span {
+            font-size: .88rem;
+            font-weight: 600;
+            color: #111;
+            display: block;
+            margin-top: 2px
+        }
+
+        .bp-barcode {
+            background: #f3f4f6;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center
+        }
+
+        .bp-barcode-bars {
+            font-size: .22rem;
+            letter-spacing: 1px;
+            color: #111;
+            word-break: break-all;
+            line-height: 1.8;
+            font-family: monospace
+        }
+
+        .bp-barcode-num {
+            font-size: .7rem;
+            color: #9ca3af;
+            margin-top: 6px;
+            font-family: monospace;
+            letter-spacing: .1em
+        }
+
+        .bp-close {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            background: rgba(255,255,255,.15);
+            border: none;
+            color: #fff;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            font-size: .9rem
+        }
+
+        /* CANCEL CONFIRM MODAL */
+        .cancel-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.5);
+            z-index: 600;
+            align-items: center;
+            justify-content: center
+        }
+
+            .cancel-modal.open {
+                display: flex
+            }
+
+        .cancel-box {
+            background: #fff;
+            border-radius: 20px;
+            padding: 28px;
+            width: 360px;
+            text-align: center
+        }
+
+            .cancel-box h3 {
+                font-family: 'Syne',sans-serif;
+                font-weight: 800;
+                font-size: 1.2rem;
+                margin-bottom: 8px
+            }
+
+            .cancel-box p {
+                font-size: .82rem;
+                color: #6b7280;
+                margin-bottom: 20px
+            }
+
+        .cancel-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center
+        }
+
+        .btn-cancel-no {
+            border: 1.5px solid #e5e7eb;
+            background: #fff;
+            border-radius: 50px;
+            padding: 8px 22px;
+            font-size: .78rem;
+            font-weight: 600;
+            cursor: pointer
+        }
+
+        .btn-cancel-yes {
+            background: #dc2626;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 8px 22px;
+            font-size: .78rem;
+            font-weight: 600;
+            cursor: pointer
+        }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #111;
+            color: #fff;
+            border-radius: 14px;
+            padding: 12px 20px;
+            font-size: .82rem;
+            font-weight: 500;
+            z-index: 999;
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all .3s
+        }
+
+            .toast.show {
+                transform: translateY(0);
+                opacity: 1
+            }
+    </style>
+</head>
+<body>
+
+    <!-- NAV -->
+    <nav class="nav">
+        <a href="/Home/Index" class="nav-logo">
+            <div class="nav-logo-box">▶</div>
+            <span class="nav-logo-text">ARS</span>
+        </a>
+        <div class="nav-pills">
+            <a href="/Home/Index" class="nav-pill">Search Flights</a>
+            <a href="/Trips/Index" class="nav-pill active">My Trips</a>
+            <a href="/Deals/Index" class="nav-pill">Deals &amp; Offers</a>
+            <a href="/Help/Index" class="nav-pill">Help Center</a>
+        </div>
+        <div class="nav-right">
+            <span class="nav-user">👤 @userEmail</span>
+            <a href="/Auth/Logout" class="signout-btn">Sign out</a>
+        </div>
+    </nav>
+
+    <!-- HEADER -->
+    <div class="page-header">
+        <div class="page-header-left">
+            <h1>✈ My Trips</h1>
+            <p>All your flight bookings in one place</p>
+        </div>
+        <input class="header-search" type="text" placeholder="🔍 Search bookings..." oninput="filterCards(this.value)" id="searchInput" />
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+        @if (!bookings.Any())
+        {
+            <div class="empty">
+                <div class="empty-icon">🎫</div>
+                <h2>No trips yet</h2>
+                <p>You haven't booked any flights. Start exploring!</p>
+                <a href="/Home/Index" class="search-btn">🔍 Search Flights</a>
+            </div>
+        }
+        else
+        {
+            var total = bookings.Count;
+            var confirmed = bookings.Count(b => b.TryGetValue("status", out var s) && s.GetString() == "Confirmed");
+            var cancelled = total - confirmed;
+            var spent = bookings.Where(b => b.TryGetValue("status", out var s) && s.GetString() == "Confirmed")
+            .Sum(b => b.TryGetValue("totalAmount", out var a) ? a.GetDecimal() : 0);
+
+            <!-- STATS -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-icon blue">🎫</div>
+                    <div class="stat-text"><div class="stat-num">@total</div><div class="stat-label">Total Bookings</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">✅</div>
+                    <div class="stat-text"><div class="stat-num">@confirmed</div><div class="stat-label">Confirmed</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon red">❌</div>
+                    <div class="stat-text"><div class="stat-num">@cancelled</div><div class="stat-label">Cancelled</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon amber">💰</div>
+                    <div class="stat-text"><div class="stat-num">₹@spent.ToString("N0")</div><div class="stat-label">Total Spent</div></div>
+                </div>
+            </div>
+
+            <!-- FILTER CHIPS -->
+            <div class="filter-bar">
+                <button class="filter-chip active" onclick="setFilter('all',this)">All Trips (@total)</button>
+                <button class="filter-chip" onclick="setFilter('confirmed',this)">✅ Confirmed (@confirmed)</button>
+                <button class="filter-chip" onclick="setFilter('cancelled',this)">❌ Cancelled (@cancelled)</button>
+            </div>
+
+            <!-- TRIP CARDS -->
+            <div id="tripsList">
+                @foreach (var b in bookings)
+                {
+                    var airline = b.TryGetValue("airline", out var al) ? al.GetString() : "Unknown";
+                    var flightNum = b.TryGetValue("flightNumber", out var fn) ? fn.GetString() : "";
+                    var source = b.TryGetValue("source", out var src) ? src.GetString() : "";
+                    var dest = b.TryGetValue("destination", out var dst) ? dst.GetString() : "";
+                    var depTime = b.TryGetValue("departureTime", out var dep) ? dep.GetString() : "";
+                    var arrTime = b.TryGetValue("arrivalTime", out var arr) ? arr.GetString() : "";
+                    var status = b.TryGetValue("status", out var st) ? st.GetString() : "Confirmed";
+                    var amount = b.TryGetValue("totalAmount", out var am) ? am.GetDecimal() : 0;
+                    var seat = b.TryGetValue("seatNumber", out var sn) ? sn.GetString() : "N/A";
+                    var meal = b.TryGetValue("mealPreference", out var mp) ? mp.GetString() : "No Meal";
+                    var payment = b.TryGetValue("paymentMethod", out var pm) ? pm.GetString() : "—";
+                    var bookingId = b.TryGetValue("bookingId", out var bid) ? bid.GetInt32() : 0;
+                    var idType = b.TryGetValue("idType", out var it) ? it.GetString() : "";
+                    var idNumber = b.TryGetValue("idNumber", out var inp) ? inp.GetString() : "";
+
+                    // Airline logo abbreviation
+                    var logoText = airline.Length >= 2 ? airline.Substring(0, 2).ToUpper() : airline.ToUpper();
+                    var isCancelled = status == "Cancelled";
+
+                    // Trim time to HH:mm if it's HH:mm:ss
+                    var depShort = depTime?.Length > 5 ? depTime.Substring(0, 5) : depTime;
+                    var arrShort = arrTime?.Length > 5 ? arrTime.Substring(0, 5) : arrTime;
+
+                    <div class="trip-card @(isCancelled ? "cancelled" : "")"
+                         data-status="@status.ToLower()"
+                         data-search="@airline @flightNum @source @dest @bookingId">
+
+                        <!-- CARD HEADER -->
+                        <div class="card-header">
+                            <div class="card-airline-row">
+                                <div class="airline-logo">@logoText</div>
+                                <div>
+                                    <div class="airline-name">@airline</div>
+                                    <div class="flight-code">@flightNum</div>
+                                </div>
+                            </div>
+                            <div class="card-badges">
+                                <span class="booking-num">Booking #@bookingId</span>
+                                <span class="status-badge @(isCancelled ? "badge-cancelled" : "badge-confirmed")">
+                                    @(isCancelled ? "❌ Cancelled" : "✅ Confirmed")
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- CARD BODY -->
+                        <div class="card-body">
+                            <!-- ROUTE -->
+                            <div class="route-row">
+                                <div class="route-end">
+                                    <div class="route-time">@depShort</div>
+                                    <div class="route-city">@source</div>
+                                </div>
+                                <div class="route-mid">
+                                    <div class="route-line-wrap">
+                                        <div class="route-dot"></div>
+                                        <div class="route-dash"></div>
+                                        <span class="plane-icon">✈</span>
+                                        <div class="route-dash"></div>
+                                        <div class="route-dot"></div>
+                                    </div>
+                                    <div class="route-meta">Non-stop</div>
+                                </div>
+                                <div class="route-end" style="text-align:right">
+                                    <div class="route-time">@arrShort</div>
+                                    <div class="route-city">@dest</div>
+                                </div>
+                            </div>
+
+                            <!-- DETAILS -->
+                            <div class="details-row">
+                                <div class="detail-item">
+                                    <div class="detail-label">Seat</div>
+                                    <div class="detail-value">💺 @seat</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Meal</div>
+                                    <div class="detail-value">🍽 @meal</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">Payment</div>
+                                    <div class="detail-value">💳 @payment</div>
+                                </div>
+                                <div class="detail-item">
+                                    <div class="detail-label">ID</div>
+                                    <div class="detail-value">🪪 @(string.IsNullOrEmpty(idNumber) ? "—" : "****" + (idNumber.Length > 4 ? idNumber.Substring(idNumber.Length - 4) : idNumber))</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD FOOTER -->
+                        <div class="card-footer">
+                            <div class="footer-price">₹@amount.ToString("N0")</div>
+                            <div class="footer-actions">
+                                @if (!isCancelled)
+                                {
+                                    <button class="btn-action primary" onclick="showBoardingPass(@bookingId,'@airline','@flightNum','@source','@dest','@depShort','@arrShort','@seat','@meal')">🎫 Boarding Pass</button>
+                                    <button class="btn-action danger" onclick="askCancel(@bookingId)">✕ Cancel</button>
+                                }
+                                else
+                                {
+                                    <span style="font-size:.72rem;color:#9ca3af;">This booking was cancelled</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- BOARDING PASS MODAL -->
+    <div class="modal-overlay" id="bpModal">
+        <div class="boarding-pass">
+            <button class="bp-close" onclick="closeBP()">✕</button>
+            <div class="bp-top">
+                <div class="bp-airline" id="bp-airline">Airline</div>
+                <div class="bp-subtitle">BOARDING PASS · ECONOMY</div>
+                <div class="bp-route">
+                    <div class="bp-city">
+                        <div class="bp-time" id="bp-dep">--:--</div>
+                        <div class="bp-name" id="bp-src">—</div>
+                    </div>
+                    <div class="bp-arrow">✈</div>
+                    <div class="bp-city" style="text-align:right">
+                        <div class="bp-time" id="bp-arr">--:--</div>
+                        <div class="bp-name" id="bp-dst">—</div>
+                    </div>
+                </div>
+            </div>
+            <div class="bp-tear"></div>
+            <div class="bp-bottom">
+                <div class="bp-grid">
+                    <div class="bp-field"><label>FLIGHT</label><span id="bp-flight">—</span></div>
+                    <div class="bp-field"><label>SEAT</label><span id="bp-seat">—</span></div>
+                    <div class="bp-field"><label>MEAL</label><span id="bp-meal">—</span></div>
+                    <div class="bp-field"><label>CLASS</label><span>Economy</span></div>
+                    <div class="bp-field"><label>GATE</label><span id="bp-gate">—</span></div>
+                    <div class="bp-field"><label>BOARDING</label><span id="bp-board">—</span></div>
+                </div>
+                <div class="bp-barcode">
+                    <div class="bp-barcode-bars" id="bp-bars">█▄█▄██▄█▄▄█▄▄▄██▄▄█▄▄██▄█▄▄▄█▄█▄█▄▄█</div>
+                    <div class="bp-barcode-num" id="bp-bnum">ARS-000000</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CANCEL CONFIRM MODAL -->
+    <div class="cancel-modal" id="cancelModal">
+        <div class="cancel-box">
+            <div style="font-size:2rem;margin-bottom:12px">⚠️</div>
+            <h3>Cancel this booking?</h3>
+            <p>This action cannot be undone. Your booking will be marked as cancelled.</p>
+            <div class="cancel-actions">
+                <button class="btn-cancel-no" onclick="closeCancelModal()">Keep Booking</button>
+                <button class="btn-cancel-yes" onclick="confirmCancel()">Yes, Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API = 'https://localhost:7088';
+        let cancelBookingId = null;
+
+        /* ── FILTER CHIPS ── */
+        function setFilter(type, el) {
+            document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            document.querySelectorAll('.trip-card').forEach(card => {
+                if (type === 'all') card.style.display = '';
+                else card.style.display = card.dataset.status === type ? '' : 'none';
+            });
+        }
+
+        /* ── SEARCH ── */
+        function filterCards(q) {
+            const lq = q.toLowerCase();
+            document.querySelectorAll('.trip-card').forEach(card => {
+                card.style.display = card.dataset.search.toLowerCase().includes(lq) ? '' : 'none';
+            });
+        }
+
+        /* ── BOARDING PASS ── */
+        function showBoardingPass(id, airline, flight, src, dst, dep, arr, seat, meal) {
+            const gates   = ['A12','B7','C3','D15','A4','B11','C8'];
+            const gate    = gates[id % gates.length];
+            // boarding = dep time minus 45 mins
+            const [h,m]   = dep.split(':').map(Number);
+            const bd      = new Date(2000,0,1,h,m-45);
+            const board   = `${String(bd.getHours()).padStart(2,'0')}:${String(bd.getMinutes()).padStart(2,'0')}`;
+
+            document.getElementById('bp-airline').textContent = airline;
+            document.getElementById('bp-dep').textContent     = dep;
+            document.getElementById('bp-arr').textContent     = arr;
+            document.getElementById('bp-src').textContent     = src;
+            document.getElementById('bp-dst').textContent     = dst;
+            document.getElementById('bp-flight').textContent  = flight;
+            document.getElementById('bp-seat').textContent    = seat;
+            document.getElementById('bp-meal').textContent    = meal;
+            document.getElementById('bp-gate').textContent    = gate;
+            document.getElementById('bp-board').textContent   = board;
+            document.getElementById('bp-bnum').textContent    = `ARS-${String(id).padStart(6,'0')}`;
+            // randomise barcode look per booking
+            const chars = '█▄▀ ▌▐░▒▓';
+            let bars = '';
+            for (let i=0;i<80;i++) bars += chars[(id*7+i*3)%chars.length];
+            document.getElementById('bp-bars').textContent = bars;
+
+            document.getElementById('bpModal').classList.add('open');
+        }
+        function closeBP() { document.getElementById('bpModal').classList.remove('open'); }
+
+        /* ── CANCEL ── */
+        function askCancel(id) {
+            cancelBookingId = id;
+            document.getElementById('cancelModal').classList.add('open');
+        }
+        function closeCancelModal() {
+            cancelBookingId = null;
+            document.getElementById('cancelModal').classList.remove('open');
+        }
+        async function confirmCancel() {
+            if (!cancelBookingId) return;
+            closeCancelModal();
+            try {
+                const res = await fetch(`/Trips/Cancel/${cancelBookingId}`, { method:'POST' });
+                if (res.ok) {
+                    showToast('✅ Booking cancelled successfully');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    showToast('❌ Failed to cancel booking');
+                }
+            } catch(err) {
+                showToast('❌ Error: ' + err.message);
+            }
+        }
+
+        /* ── TOAST ── */
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2800);
+        }
+
+        /* close modals on overlay click */
+        document.getElementById('bpModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeBP(); });
+        document.getElementById('cancelModal').addEventListener('click', e => { if(e.target===e.currentTarget) closeCancelModal(); });
+    </script>
+</body>
+</html>

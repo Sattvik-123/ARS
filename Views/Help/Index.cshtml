@@ -1,0 +1,1749 @@
+﻿@{
+    Layout = null;
+    var userEmail = Context.Session.GetString("UserEmail") ?? "Guest";
+    var userName = userEmail.Contains("@") ? userEmail.Split('@')[0] : userEmail;
+    var displayName = System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(userName.Replace(".", " ").Replace("_", " "));
+    var initials = displayName.Length > 0 ? displayName[0].ToString().ToUpper() : "U";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>ARS — Help Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            font-family: 'Inter',sans-serif;
+            background: #f5f5f5;
+            color: #111;
+            min-height: 100vh
+        }
+
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            background: rgba(255,255,255,0.97);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid #ebebeb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 44px;
+            gap: 20px
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none
+        }
+
+        .nav-logo-box {
+            width: 30px;
+            height: 30px;
+            background: #111;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: .88rem
+        }
+
+        .nav-logo-text {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #111
+        }
+
+        .nav-pills {
+            display: flex;
+            gap: 2px;
+            background: #111;
+            border-radius: 50px;
+            padding: 4px
+        }
+
+        .nav-pill {
+            border: none;
+            cursor: pointer;
+            font-family: 'Inter',sans-serif;
+            font-size: .8rem;
+            font-weight: 600;
+            padding: 7px 18px;
+            border-radius: 50px;
+            background: transparent;
+            color: rgba(255,255,255,.5);
+            transition: all .18s;
+            white-space: nowrap;
+            text-decoration: none;
+            display: inline-block
+        }
+
+            .nav-pill.active {
+                background: #fff;
+                color: #111
+            }
+
+            .nav-pill:hover {
+                color: rgba(255,255,255,.85)
+            }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .nav-user {
+            font-size: .76rem;
+            color: #9ca3af
+        }
+
+        .signout-btn {
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 7px 16px;
+            font-size: .78rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none
+        }
+
+        .hero {
+            background: #111;
+            padding: 52px 44px 44px;
+            text-align: center
+        }
+
+            .hero h1 {
+                font-family: 'Syne',sans-serif;
+                font-weight: 800;
+                font-size: 2.4rem;
+                color: #fff;
+                margin-bottom: 8px
+            }
+
+            .hero p {
+                font-size: .9rem;
+                color: rgba(255,255,255,.4);
+                margin-bottom: 28px
+            }
+
+        .search-wrap {
+            max-width: 520px;
+            margin: 0 auto;
+            position: relative
+        }
+
+        .help-search {
+            width: 100%;
+            background: rgba(255,255,255,.08);
+            border: 1px solid rgba(255,255,255,.15);
+            border-radius: 50px;
+            padding: 13px 22px 13px 46px;
+            font-size: .88rem;
+            color: #fff;
+            outline: none;
+            font-family: 'Inter',sans-serif;
+            transition: border-color .2s
+        }
+
+            .help-search:focus {
+                border-color: rgba(255,255,255,.35)
+            }
+
+            .help-search::placeholder {
+                color: rgba(255,255,255,.3)
+            }
+
+        .search-icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: .9rem;
+            pointer-events: none
+        }
+
+        .popular-tags {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 16px
+        }
+
+        .ptag {
+            background: rgba(255,255,255,.08);
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 50px;
+            padding: 5px 14px;
+            font-size: .72rem;
+            color: rgba(255,255,255,.5);
+            cursor: pointer;
+            transition: all .18s
+        }
+
+            .ptag:hover {
+                background: rgba(255,255,255,.15);
+                color: #fff
+            }
+
+        .content {
+            max-width: 960px;
+            margin: 32px auto 80px;
+            padding: 0 24px
+        }
+
+        .status-banner {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 16px;
+            padding: 16px 22px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 28px
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #22c55e;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 3px rgba(34,197,94,.15)
+        }
+
+        .status-text {
+            font-weight: 600;
+            font-size: .85rem;
+            color: #111
+        }
+
+        .status-sub {
+            font-size: .72rem;
+            color: #9ca3af;
+            margin-top: 2px
+        }
+
+        .status-time {
+            margin-left: auto;
+            font-size: .68rem;
+            color: #9ca3af
+        }
+
+        .section-head {
+            margin-bottom: 14px
+        }
+
+            .section-head h2 {
+                font-family: 'Syne',sans-serif;
+                font-weight: 800;
+                font-size: 1.05rem;
+                color: #111
+            }
+
+        .cats {
+            display: grid;
+            grid-template-columns: repeat(4,1fr);
+            gap: 12px;
+            margin-bottom: 32px
+        }
+
+        .cat-card {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 18px;
+            padding: 22px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all .2s
+        }
+
+            .cat-card:hover {
+                border-color: #111;
+                transform: translateY(-2px);
+                box-shadow: 0 8px 24px rgba(0,0,0,.08)
+            }
+
+            .cat-card.active {
+                border-color: #111;
+                background: #111;
+            }
+
+                .cat-card.active .cat-title {
+                    color: #fff
+                }
+
+                .cat-card.active .cat-count {
+                    color: rgba(255,255,255,.5)
+                }
+
+                .cat-card.active .cat-icon {
+                    filter: grayscale(1) brightness(10)
+                }
+
+        .cat-icon {
+            font-size: 1.8rem;
+            margin-bottom: 10px
+        }
+
+        .cat-title {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: .82rem;
+            color: #111;
+            margin-bottom: 4px
+        }
+
+        .cat-count {
+            font-size: .68rem;
+            color: #9ca3af
+        }
+
+        .guides-grid {
+            display: grid;
+            grid-template-columns: repeat(3,1fr);
+            gap: 10px;
+            margin-bottom: 32px
+        }
+
+        .guide-card {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 14px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all .2s
+        }
+
+            .guide-card:hover {
+                border-color: #111
+            }
+
+        .guide-tag {
+            font-size: .62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-bottom: 8px;
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 50px
+        }
+
+            .guide-tag.booking {
+                background: #dbeafe;
+                color: #1d4ed8
+            }
+
+            .guide-tag.payment {
+                background: #dcfce7;
+                color: #16a34a
+            }
+
+            .guide-tag.cancel {
+                background: #fee2e2;
+                color: #dc2626
+            }
+
+            .guide-tag.checkin {
+                background: #fef9c3;
+                color: #854d0e
+            }
+
+        .guide-title {
+            font-size: .82rem;
+            font-weight: 600;
+            color: #111;
+            margin-bottom: 6px;
+            line-height: 1.4
+        }
+
+        .guide-meta {
+            font-size: .68rem;
+            color: #9ca3af
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px
+        }
+
+        .faq-col h2, .contact-col h2 {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            color: #111;
+            margin-bottom: 14px
+        }
+
+        .faq-item {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 14px;
+            margin-bottom: 8px;
+            overflow: hidden;
+            transition: border-color .2s
+        }
+
+            .faq-item.open {
+                border-color: #111
+            }
+
+        .faq-q {
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-size: .82rem;
+            font-weight: 600;
+            color: #111;
+            gap: 12px
+        }
+
+            .faq-q:hover {
+                background: #fafafa
+            }
+
+        .faq-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 1.5px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .65rem;
+            color: #9ca3af;
+            flex-shrink: 0;
+            transition: all .2s
+        }
+
+        .faq-item.open .faq-icon {
+            background: #111;
+            border-color: #111;
+            color: #fff;
+            transform: rotate(45deg)
+        }
+
+        .faq-a {
+            display: none;
+            padding: 0 16px 14px;
+            font-size: .78rem;
+            color: #6b7280;
+            line-height: 1.7;
+            border-top: 1px solid #f3f4f6
+        }
+
+        .faq-item.open .faq-a {
+            display: block
+        }
+
+        .contact-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .contact-card {
+            background: #fff;
+            border: 1.5px solid #e8eaed;
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            cursor: pointer;
+            transition: all .2s
+        }
+
+            .contact-card:hover {
+                border-color: #111
+            }
+
+        .cc-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0
+        }
+
+            .cc-icon.dark {
+                background: #111
+            }
+
+            .cc-icon.light {
+                background: #f3f4f6
+            }
+
+        .cc-title {
+            font-size: .82rem;
+            font-weight: 600;
+            color: #111;
+            margin-bottom: 2px
+        }
+
+        .cc-sub {
+            font-size: .7rem;
+            color: #9ca3af
+        }
+
+        .online-badge {
+            background: #dcfce7;
+            color: #16a34a;
+            font-size: .65rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 50px;
+            margin-left: auto
+        }
+
+        .cc-arrow {
+            margin-left: auto;
+            font-size: .8rem;
+            color: #9ca3af
+        }
+        /* CONTACT MODALS */
+        .contact-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.5);
+            z-index: 600;
+            align-items: center;
+            justify-content: center;
+            padding: 24px
+        }
+
+            .contact-overlay.open {
+                display: flex
+            }
+
+        .contact-modal {
+            background: #fff;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+            animation: slideUp .25s ease;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column
+        }
+
+        @@keyframes slideUp {
+            from {
+                transform: translateY(100%)
+            }
+
+            to {
+                transform: translateY(0)
+            }
+        }
+
+        .cm-head {
+            padding: 20px 24px 16px;
+            border-bottom: 1px solid #f3f4f6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        .cm-title {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1rem;
+            color: #111
+        }
+
+        .cm-close {
+            background: #f3f4f6;
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            font-size: .8rem;
+            color: #6b7280
+        }
+
+        .cm-body {
+            padding: 20px 24px 28px
+        }
+        /* Chat */
+        .chat-window {
+            display: flex;
+            flex-direction: column;
+            height: 400px;
+            overflow: hidden
+        }
+
+        .chat-agent-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            background: #f8f9fb;
+            border-bottom: 1px solid #f0f0f0
+        }
+
+        .agent-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: .8rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            position: relative
+        }
+
+        .agent-dot {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #22c55e;
+            border: 2px solid #f8f9fb
+        }
+
+        .agent-name {
+            font-size: .8rem;
+            font-weight: 600;
+            color: #111
+        }
+
+        .agent-status {
+            font-size: .66rem;
+            color: #22c55e;
+            margin-top: 1px
+        }
+
+        .chat-msgs {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #fff
+        }
+
+        .chat-msg-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 2px
+        }
+
+            .chat-msg-wrap.bot-wrap {
+                align-items: flex-start
+            }
+
+            .chat-msg-wrap.user-wrap {
+                align-items: flex-end
+            }
+
+        .chat-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 7px
+        }
+
+            .chat-row.user-row {
+                flex-direction: row-reverse
+            }
+
+        .av {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .6rem;
+            font-weight: 700;
+            flex-shrink: 0
+        }
+
+            .av.b {
+                background: #111;
+                color: #fff
+            }
+
+            .av.u {
+                background: #e8eaed;
+                color: #374151
+            }
+
+        .bubble {
+            max-width: 78%;
+            padding: 9px 13px;
+            border-radius: 16px;
+            font-size: .79rem;
+            line-height: 1.55
+        }
+
+            .bubble.b {
+                background: #f3f4f6;
+                color: #111;
+                border-bottom-left-radius: 3px
+            }
+
+            .bubble.u {
+                background: #111;
+                color: #fff;
+                border-bottom-right-radius: 3px
+            }
+
+        .chat-ts {
+            font-size: .58rem;
+            color: #ccc;
+            padding: 0 4px
+        }
+
+        .typing-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 7px
+        }
+
+        .typing-bub {
+            background: #f3f4f6;
+            border-radius: 16px;
+            border-bottom-left-radius: 3px;
+            padding: 10px 14px;
+            display: flex;
+            gap: 4px
+        }
+
+        .td {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #9ca3af;
+            animation: tb 1.2s infinite
+        }
+
+            .td:nth-child(2) {
+                animation-delay: .2s
+            }
+
+            .td:nth-child(3) {
+                animation-delay: .4s
+            }
+
+        @@keyframes tb {
+            0%, 60%, 100% {
+                transform: translateY(0)
+            }
+
+            30% {
+                transform: translateY(-5px)
+            }
+        }
+
+        .qr-row {
+            padding: 8px 14px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            border-top: 1px solid #f3f4f6;
+            background: #fafafa
+        }
+
+        .qr {
+            background: #fff;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 50px;
+            padding: 5px 12px;
+            font-size: .7rem;
+            color: #374151;
+            cursor: pointer;
+            transition: all .15s;
+            white-space: nowrap
+        }
+
+            .qr:hover {
+                border-color: #111;
+                background: #111;
+                color: #fff
+            }
+
+        .chat-input-row {
+            display: flex;
+            gap: 8px;
+            padding: 10px 14px;
+            border-top: 1px solid #f0f0f0;
+            background: #fff;
+            align-items: center
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 1.5px solid #e8eaed;
+            border-radius: 50px;
+            padding: 9px 16px;
+            font-size: .82rem;
+            outline: none;
+            font-family: 'Inter',sans-serif;
+            transition: border-color .2s
+        }
+
+            .chat-input:focus {
+                border-color: #111
+            }
+
+        .chat-send {
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            font-size: .9rem;
+            cursor: pointer;
+            flex-shrink: 0
+        }
+
+            .chat-send:hover {
+                background: #333
+            }
+
+        .chat-footer {
+            padding: 8px 16px 12px;
+            text-align: center
+        }
+
+        .chat-rate-lbl {
+            font-size: .68rem;
+            color: #9ca3af;
+            margin-bottom: 6px
+        }
+
+        .stars {
+            display: flex;
+            gap: 4px;
+            justify-content: center
+        }
+
+        .star {
+            font-size: 1.2rem;
+            cursor: pointer;
+            opacity: .3;
+            transition: opacity .15s
+        }
+
+            .star:hover, .star.on {
+                opacity: 1
+            }
+        /* Email */
+        .em-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 12px
+        }
+
+            .em-field label {
+                font-size: .7rem;
+                font-weight: 600;
+                color: #6b7280;
+                text-transform: uppercase;
+                letter-spacing: .05em
+            }
+
+            .em-field input, .em-field textarea, .em-field select {
+                border: 1.5px solid #e8eaed;
+                border-radius: 10px;
+                padding: 9px 14px;
+                font-size: .82rem;
+                font-family: 'Inter',sans-serif;
+                outline: none;
+                color: #111
+            }
+
+                .em-field input:focus, .em-field textarea:focus, .em-field select:focus {
+                    border-color: #111
+                }
+
+            .em-field textarea {
+                height: 80px;
+                resize: none
+            }
+
+        .em-send {
+            width: 100%;
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 11px;
+            font-size: .85rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 4px
+        }
+        /* Call */
+        .call-box {
+            text-align: center;
+            padding: 8px 0 16px
+        }
+
+        .call-number {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.8rem;
+            color: #111;
+            margin-bottom: 6px;
+            letter-spacing: .02em
+        }
+
+        .call-hours {
+            font-size: .78rem;
+            color: #9ca3af;
+            margin-bottom: 20px
+        }
+
+        .call-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 32px;
+            font-size: .88rem;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .call-steps {
+            margin-top: 20px;
+            border-top: 1px solid #f3f4f6;
+            padding-top: 16px
+        }
+
+        .call-step {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: .78rem;
+            color: #6b7280
+        }
+
+        .call-step-num {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .65rem;
+            font-weight: 700;
+            color: #374151;
+            flex-shrink: 0
+        }
+        /* WhatsApp */
+        .wa-box {
+            text-align: center;
+            padding: 8px 0 16px
+        }
+
+        .wa-num {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.4rem;
+            color: #111;
+            margin-bottom: 6px
+        }
+
+        .wa-sub {
+            font-size: .78rem;
+            color: #9ca3af;
+            margin-bottom: 20px
+        }
+
+        .wa-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #25d366;
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 32px;
+            font-size: .88rem;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .wa-template {
+            margin-top: 16px;
+            border-top: 1px solid #f3f4f6;
+            padding-top: 14px;
+            font-size: .75rem;
+            color: #6b7280;
+            text-align: left
+        }
+
+            .wa-template strong {
+                color: #111;
+                display: block;
+                margin-bottom: 6px;
+                font-size: .78rem
+            }
+
+        .wa-chip {
+            display: inline-block;
+            background: #f3f4f6;
+            border-radius: 50px;
+            padding: 4px 12px;
+            font-size: .7rem;
+            color: #374151;
+            margin: 3px 3px 3px 0;
+            cursor: pointer
+        }
+
+            .wa-chip:hover {
+                background: #e5e7eb
+            }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #111;
+            color: #fff;
+            border-radius: 14px;
+            padding: 12px 20px;
+            font-size: .82rem;
+            font-weight: 500;
+            z-index: 999;
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all .3s
+        }
+
+            .toast.show {
+                transform: translateY(0);
+                opacity: 1
+            }
+        /* GUIDE MODAL */
+        .guide-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.55);
+            z-index: 500;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 40px 24px;
+            overflow-y: auto
+        }
+
+            .guide-overlay.open {
+                display: flex
+            }
+
+        .guide-modal {
+            background: #fff;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 620px;
+            overflow: hidden;
+            margin: auto
+        }
+
+        .guide-modal-head {
+            background: #111;
+            padding: 24px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start
+        }
+
+        .guide-modal-tag {
+            font-size: .65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            padding: 3px 10px;
+            border-radius: 50px;
+            margin-bottom: 10px;
+            display: inline-block
+        }
+
+            .guide-modal-tag.booking {
+                background: #dbeafe;
+                color: #1d4ed8
+            }
+
+            .guide-modal-tag.payment {
+                background: #dcfce7;
+                color: #16a34a
+            }
+
+            .guide-modal-tag.cancel {
+                background: #fee2e2;
+                color: #dc2626
+            }
+
+            .guide-modal-tag.checkin {
+                background: #fef9c3;
+                color: #854d0e
+            }
+
+        .guide-modal-title {
+            font-family: 'Syne',sans-serif;
+            font-weight: 800;
+            font-size: 1.15rem;
+            color: #fff;
+            line-height: 1.3
+        }
+
+        .guide-modal-meta {
+            font-size: .72rem;
+            color: rgba(255,255,255,.4);
+            margin-top: 6px
+        }
+
+        .guide-close {
+            background: rgba(255,255,255,.12);
+            border: none;
+            color: #fff;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-size: .9rem;
+            flex-shrink: 0;
+            margin-left: 16px;
+            margin-top: 2px
+        }
+
+        .guide-modal-body {
+            padding: 24px 28px
+        }
+
+        .guide-step {
+            display: flex;
+            gap: 14px;
+            margin-bottom: 20px;
+            align-items: flex-start
+        }
+
+        .step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #111;
+            color: #fff;
+            font-size: .75rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px
+        }
+
+        .step-content {
+        }
+
+        .step-title {
+            font-size: .88rem;
+            font-weight: 700;
+            color: #111;
+            margin-bottom: 4px
+        }
+
+        .step-desc {
+            font-size: .78rem;
+            color: #6b7280;
+            line-height: 1.6
+        }
+
+        .guide-tip {
+            background: #f8f9fb;
+            border: 1.5px solid #e8eaed;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-top: 8px;
+            font-size: .78rem;
+            color: #374151;
+            line-height: 1.6
+        }
+
+            .guide-tip strong {
+                color: #111
+            }
+
+        .guide-divider {
+            border: none;
+            border-top: 1px solid #f3f4f6;
+            margin: 4px 0 20px
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <a href="/Home/Index" class="nav-logo"><div class="nav-logo-box">▶</div><span class="nav-logo-text">ARS</span></a>
+        <div class="nav-pills">
+            <a href="/Home/Index" class="nav-pill">Search Flights</a>
+            <a href="/Trips/Index" class="nav-pill">My Trips</a>
+            <a href="/Deals/Index" class="nav-pill">Deals &amp; Offers</a>
+            <a href="/Help/Index" class="nav-pill active">Help Center</a>
+        </div>
+        <div class="nav-right">
+            <span class="nav-user">👤 @userEmail</span>
+            <a href="/Auth/Logout" class="signout-btn">Sign out</a>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <h1>How can we help you?</h1>
+        <p>Search our knowledge base or browse categories below</p>
+        <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input class="help-search" id="helpSearch" placeholder="Search for answers... e.g. cancel booking, refund" oninput="searchFAQ(this.value)" />
+        </div>
+        <div class="popular-tags">
+            <div class="ptag" onclick="fillSearch('cancel')">How to cancel?</div>
+            <div class="ptag" onclick="fillSearch('refund')">Refund policy</div>
+            <div class="ptag" onclick="fillSearch('change date')">Change flight date</div>
+            <div class="ptag" onclick="fillSearch('baggage')">Baggage allowance</div>
+            <div class="ptag" onclick="fillSearch('check-in')">Web check-in</div>
+            <div class="ptag" onclick="fillSearch('pocket')">Pocket balance</div>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <div class="status-banner">
+            <div class="status-dot"></div>
+            <div><div class="status-text">All systems operational</div><div class="status-sub">Booking, payments and search are running normally</div></div>
+            <div class="status-time">Updated just now</div>
+        </div>
+
+        <div class="section-head"><h2>Browse by category</h2></div>
+        <div class="cats">
+            <div class="cat-card" onclick="selectCat('booking',this)"><div class="cat-icon">✈</div><div class="cat-title">Booking & Tickets</div><div class="cat-count">12 articles</div></div>
+            <div class="cat-card" onclick="selectCat('payment',this)"><div class="cat-icon">💳</div><div class="cat-title">Payments & Refunds</div><div class="cat-count">8 articles</div></div>
+            <div class="cat-card" onclick="selectCat('cancel',this)"><div class="cat-icon">❌</div><div class="cat-title">Cancellation</div><div class="cat-count">6 articles</div></div>
+            <div class="cat-card" onclick="selectCat('baggage',this)"><div class="cat-icon">🧳</div><div class="cat-title">Baggage & Check-in</div><div class="cat-count">9 articles</div></div>
+        </div>
+
+        <div class="section-head"><h2>Quick guides</h2></div>
+        <div class="guides-grid">
+            <div class="guide-card" onclick="openGuide('booking')"><div class="guide-tag booking">Booking</div><div class="guide-title">How to book a flight step by step</div><div class="guide-meta">📖 3 min read</div></div>
+            <div class="guide-card" onclick="openGuide('cancel')"><div class="guide-tag cancel">Cancellation</div><div class="guide-title">How to cancel a booking and get a refund</div><div class="guide-meta">📖 2 min read</div></div>
+            <div class="guide-card" onclick="openGuide('pocket')"><div class="guide-tag payment">Payment</div><div class="guide-title">How to use ARS Pocket balance</div><div class="guide-meta">📖 2 min read</div></div>
+            <div class="guide-card" onclick="openGuide('checkin')"><div class="guide-tag checkin">Check-in</div><div class="guide-title">Web check-in guide for all airlines</div><div class="guide-meta">📖 4 min read</div></div>
+            <div class="guide-card" onclick="openGuide('coupon')"><div class="guide-tag payment">Coupons</div><div class="guide-title">How to apply coupon codes at checkout</div><div class="guide-meta">📖 1 min read</div></div>
+            <div class="guide-card" onclick="openGuide('baggage')"><div class="guide-tag cancel">Baggage</div><div class="guide-title">Baggage allowance by airline</div><div class="guide-meta">📖 3 min read</div></div>
+        </div>
+
+        <div class="two-col">
+            <div class="faq-col" id="faqSection">
+                <h2>Frequently asked questions</h2>
+
+                <div class="faq-item" data-tags="cancel booking refund">
+                    <div class="faq-q" onclick="toggleFAQ(this)">Can I cancel my booking after payment?<div class="faq-icon">+</div></div>
+                    <div class="faq-a">Yes. Go to <strong>My Trips</strong> → select your booking → click <strong>Cancel</strong>. Refunds are processed within 5–7 business days depending on your payment method and airline policy. Pocket payments are refunded instantly.</div>
+                </div>
+                <div class="faq-item" data-tags="pocket balance wallet">
+                    <div class="faq-q" onclick="toggleFAQ(this)">How does ARS Pocket work?<div class="faq-icon">+</div></div>
+                    <div class="faq-a">ARS Pocket is your in-app wallet loaded with ₹15,000. Payments are instant and you can apply coupon <strong>POCKET10</strong> for an extra 10% off when paying via Pocket.</div>
+                </div>
+                <div class="faq-item" data-tags="coupon code discount apply">
+                    <div class="faq-q" onclick="toggleFAQ(this)">How do I apply a coupon code?<div class="faq-icon">+</div></div>
+                    <div class="faq-a">On the payment step during booking, enter your code in the "Apply Coupon" field and click Apply. The discount reflects immediately before you confirm payment.</div>
+                </div>
+                <div class="faq-item" data-tags="baggage allowance luggage">
+                    <div class="faq-q" onclick="toggleFAQ(this)">What is the baggage allowance?<div class="faq-icon">+</div></div>
+                    <div class="faq-a">Domestic flights allow <strong>15kg check-in + 7kg cabin</strong>. International flights allow <strong>23–30kg check-in</strong>. Check your ticket confirmation for exact limits per airline.</div>
+                </div>
+                <div class="faq-item" data-tags="change date reschedule flight">
+                    <div class="faq-q" onclick="toggleFAQ(this)">Can I change my travel date?<div class="faq-icon">+</div></div>
+                    <div class="faq-a">Date changes depend on your fare type. Most fares allow changes with a fee of ₹500–₹3,000. Contact the airline directly or reach our support team for assistance.</div>
+                </div>
+                <div class="faq-item" data-tags="payment declined failed card">
+                    <div class="faq-q" onclick="toggleFAQ(this)">Why was my payment declined?<div class="faq-icon">+</div></div>
+                    <div class="faq-a">Common reasons: insufficient balance, bank security block, or card limit exceeded. Try a different method or use ARS Pocket. Your booking is not charged if payment fails.</div>
+                </div>
+                <div class="faq-item" data-tags="refund status money back">
+                    <div class="faq-q" onclick="toggleFAQ(this)">How long does a refund take?<div class="faq-icon">+</div></div>
+                    <div class="faq-a">Card refunds take 5–7 business days. UPI refunds take 1–3 days. Pocket balance refunds are instant. Contact support if you haven't received your refund after 10 days.</div>
+                </div>
+                <div class="faq-item" data-tags="check-in online web boarding pass">
+                    <div class="faq-q" onclick="toggleFAQ(this)">How do I do web check-in?<div class="faq-icon">+</div></div>
+                    <div class="faq-a">Web check-in opens 48 hours before departure. Go to My Trips → view your booking → click <strong>Boarding Pass</strong>. You can also check in on the airline's website using your PNR number.</div>
+                </div>
+            </div>
+
+            <div class="contact-col">
+                <h2>Contact support</h2>
+                <div class="contact-cards">
+                    <div class="contact-card" onclick="openChat()">
+                        <div class="cc-icon dark" style="font-size:.72rem;font-weight:700;color:#fff;letter-spacing:-.02em">Chat</div>
+                        <div><div class="cc-title">Live Chat</div><div class="cc-sub">Usually replies in under 2 minutes</div></div>
+                        <span class="online-badge">● Online</span>
+                    </div>
+                    <div class="contact-card" onclick="openEmail()">
+                        <div class="cc-icon light" style="font-size:.72rem;font-weight:700;color:#374151">Mail</div>
+                        <div><div class="cc-title">Email Support</div><div class="cc-sub">support@ars.com · Reply within 24hrs</div></div>
+                        <span class="cc-arrow">→</span>
+                    </div>
+                    <div class="contact-card" onclick="openCall()">
+                        <div class="cc-icon light" style="font-size:.72rem;font-weight:700;color:#374151">Call</div>
+                        <div><div class="cc-title">Call Us</div><div class="cc-sub">1800-123-ARS · Mon–Sat 9am–6pm IST</div></div>
+                        <span class="cc-arrow">→</span>
+                    </div>
+                    <div class="contact-card" onclick="openWhatsApp()">
+                        <div class="cc-icon light" style="font-size:.72rem;font-weight:700;color:#374151">WA</div>
+                        <div><div class="cc-title">WhatsApp</div><div class="cc-sub">+91 98765 43210 · 24/7 support</div></div>
+                        <span class="cc-arrow">→</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIVE CHAT MODAL -->
+    <div class="contact-overlay" id="chatOverlay" onclick="closeContactOnBg(event,'chatOverlay')">
+        <div class="contact-modal">
+            <div class="cm-head">
+                <div style="display:flex;align-items:center;gap:10px">
+                    <div style="width:36px;height:36px;border-radius:50%;background:#111;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.85rem;font-weight:700;position:relative;flex-shrink:0">
+                        @initials
+                        <div style="position:absolute;bottom:0;right:0;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid #fff"></div>
+                    </div>
+                    <div>
+                        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:.95rem;color:#111">@displayName · ARS Support</div>
+                        <div style="font-size:.68rem;color:#22c55e;margin-top:1px">● Online · Typically replies instantly</div>
+                    </div>
+                </div>
+                <button class="cm-close" onclick="closeContact('chatOverlay')">✕</button>
+            </div>
+            <div class="chat-window">
+                <div class="chat-msgs" id="chatMsgs">
+                    <div class="chat-msg-wrap bot-wrap">
+                        <div class="chat-row">
+                            <div class="av b">@initials</div>
+                            <div class="bubble b">Hi @displayName! Welcome to ARS Support. How can I help you today?</div>
+                        </div>
+                        <div class="chat-ts" style="padding-left:32px">Just now</div>
+                    </div>
+                    <div class="chat-msg-wrap bot-wrap">
+                        <div class="chat-row">
+                            <div class="av b">@initials</div>
+                            <div class="bubble b">Ask me about bookings, cancellations, refunds, baggage or payments!</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="qr-row" id="quickReplies">
+                    <div class="qr" onclick="quickSend('How do I cancel my booking?')">Cancel booking</div>
+                    <div class="qr" onclick="quickSend('Where is my refund?')">Refund status</div>
+                    <div class="qr" onclick="quickSend('What is my baggage allowance?')">Baggage</div>
+                    <div class="qr" onclick="quickSend('How do I use ARS Pocket?')">Pocket balance</div>
+                    <div class="qr" onclick="quickSend('How do I do web check-in?')">Web check-in</div>
+                </div>
+                <div class="chat-input-row">
+                    <input class="chat-input" id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()" />
+                    <button class="chat-send" onclick="sendChat()">➤</button>
+                </div>
+                <div class="chat-footer">
+                    <div class="chat-rate-lbl" id="rateLabel" style="display:none">Rate this conversation</div>
+                    <div class="stars" id="starRow" style="display:none">
+                        <span class="star" onclick="rateStar(1)">★</span>
+                        <span class="star" onclick="rateStar(2)">★</span>
+                        <span class="star" onclick="rateStar(3)">★</span>
+                        <span class="star" onclick="rateStar(4)">★</span>
+                        <span class="star" onclick="rateStar(5)">★</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EMAIL MODAL -->
+    <div class="contact-overlay" id="emailOverlay" onclick="closeContactOnBg(event,'emailOverlay')">
+        <div class="contact-modal">
+            <div class="cm-head">
+                <div class="cm-title">Email Support</div>
+                <button class="cm-close" onclick="closeContact('emailOverlay')">✕</button>
+            </div>
+            <div class="cm-body">
+                <div class="em-field"><label>Your Email</label><input type="email" id="emFrom" placeholder="you@example.com" /></div>
+                <div class="em-field">
+                    <label>Subject</label>
+                    <select id="emSubject">
+                        <option>Booking issue</option>
+                        <option>Cancellation &amp; refund</option>
+                        <option>Payment problem</option>
+                        <option>Baggage query</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="em-field"><label>Message</label><textarea id="emMessage" placeholder="Describe your issue in detail..."></textarea></div>
+                <button class="em-send" onclick="sendEmail()">Send Message →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CALL MODAL -->
+    <div class="contact-overlay" id="callOverlay" onclick="closeContactOnBg(event,'callOverlay')">
+        <div class="contact-modal">
+            <div class="cm-head">
+                <div class="cm-title">Call Us</div>
+                <button class="cm-close" onclick="closeContact('callOverlay')">✕</button>
+            </div>
+            <div class="cm-body">
+                <div class="call-box">
+                    <div class="call-number">1800-123-ARS</div>
+                    <div class="call-hours">Mon–Sat · 9:00 AM – 6:00 PM IST · Free to call</div>
+                    <button class="call-btn" onclick="showToast('Dialling 1800-123-ARS...')">Call Now</button>
+                </div>
+                <div class="call-steps">
+                    <div class="call-step"><div class="call-step-num">1</div><span>Call the number above and wait for the IVR menu</span></div>
+                    <div class="call-step"><div class="call-step-num">2</div><span>Press 1 for Bookings, 2 for Cancellations, 3 for Payments</span></div>
+                    <div class="call-step"><div class="call-step-num">3</div><span>Keep your Booking ID or PNR number ready</span></div>
+                    <div class="call-step"><div class="call-step-num">4</div><span>Average wait time is under 3 minutes</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- WHATSAPP MODAL -->
+    <div class="contact-overlay" id="waOverlay" onclick="closeContactOnBg(event,'waOverlay')">
+        <div class="contact-modal">
+            <div class="cm-head">
+                <div class="cm-title">WhatsApp Support</div>
+                <button class="cm-close" onclick="closeContact('waOverlay')">✕</button>
+            </div>
+            <div class="cm-body">
+                <div class="wa-box">
+                    <div class="wa-num">+91 98765 43210</div>
+                    <div class="wa-sub">Available 24/7 · Typically replies in 5 minutes</div>
+                    <button class="wa-btn" onclick="showToast('Opening WhatsApp...')">Open WhatsApp</button>
+                </div>
+                <div class="wa-template">
+                    <strong>Quick message templates — tap to copy:</strong>
+                    <div class="wa-chip" onclick="copyWA('Hi, I need help with my booking #')">Help with booking</div>
+                    <div class="wa-chip" onclick="copyWA('I want to cancel my booking #')">Cancel booking</div>
+                    <div class="wa-chip" onclick="copyWA('I have not received my refund for booking #')">Refund status</div>
+                    <div class="wa-chip" onclick="copyWA('I need help with web check-in for flight ')">Check-in help</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GUIDE MODAL -->
+    <div class="guide-overlay" id="guideOverlay" onclick="closeGuideOnBg(event)">
+        <div class="guide-modal" id="guideModal">
+            <div class="guide-modal-head">
+                <div>
+                    <div id="gTag" class="guide-modal-tag booking">Booking</div>
+                    <div id="gTitle" class="guide-modal-title">Guide Title</div>
+                    <div id="gMeta" class="guide-modal-meta">📖 3 min read</div>
+                </div>
+                <button class="guide-close" onclick="closeGuide()">✕</button>
+            </div>
+            <div class="guide-modal-body" id="gBody"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <script>
+        function toggleFAQ(el){const item=el.closest('.faq-item');const isOpen=item.classList.contains('open');document.querySelectorAll('.faq-item.open').forEach(i=>i.classList.remove('open'));if(!isOpen)item.classList.add('open');}
+
+        /* GUIDE ARTICLES */
+        const guides = {
+            booking: {
+                tag:'booking', tagLabel:'Booking', title:'How to book a flight step by step', time:'3 min read',
+                steps:[
+                    {n:1, t:'Search for flights', d:'Go to Search Flights. Select Domestic or International, choose your From and To city, pick a departure date and number of passengers, then click Search Flights.'},
+                    {n:2, t:'Pick your flight', d:'Browse the results. You can filter by airline or sort by Cheapest, Earliest, or Fastest. Click Book Now on the flight you want.'},
+                    {n:3, t:'Enter passenger details', d:'Fill in your first name, last name, email, phone number and ID type (Aadhaar / Passport). All fields are required.'},
+                    {n:4, t:'Choose meal preference', d:'Select your meal preference — No Meal, Veg Meal, Non-Veg Meal, Jain Meal etc. This depends on the airline.'},
+                    {n:5, t:'Select payment method', d:'Choose between ARS Pocket balance or other payment options. Apply a coupon code if you have one for extra savings.'},
+                    {n:6, t:'Confirm booking', d:'Click Pay → your booking is confirmed instantly. Go to My Trips to view your booking and download your Boarding Pass.'},
+                ],
+                tip:'💡 Tip: Use coupon code <strong>FIRST500</strong> for ₹500 off on your first domestic booking!'
+            },
+            cancel: {
+                tag:'cancel', tagLabel:'Cancellation', title:'How to cancel a booking and get a refund', time:'2 min read',
+                steps:[
+                    {n:1, t:'Go to My Trips', d:'Click My Trips in the top navigation bar. You will see all your confirmed and cancelled bookings.'},
+                    {n:2, t:'Find your booking', d:'Locate the booking you want to cancel. You can search by airline or flight number using the search bar at the top.'},
+                    {n:3, t:'Click Cancel', d:'Click the red Cancel button on the booking card. A confirmation dialog will appear asking you to confirm the cancellation.'},
+                    {n:4, t:'Confirm cancellation', d:'Click "Yes, Cancel" in the confirmation dialog. Your booking status will change to Cancelled immediately.'},
+                    {n:5, t:'Wait for refund', d:'Refunds are processed automatically. Card payments take 5–7 business days. UPI takes 1–3 days. Pocket balance is refunded instantly.'},
+                ],
+                tip:'⚠️ Note: Cancellation charges may apply depending on the airline policy and how close to departure you cancel.'
+            },
+            pocket: {
+                tag:'payment', tagLabel:'Payment', title:'How to use ARS Pocket balance', time:'2 min read',
+                steps:[
+                    {n:1, t:'What is ARS Pocket?', d:'ARS Pocket is your in-app wallet preloaded with ₹15,000. It\'s visible in the top-right corner of every page showing your current balance.'},
+                    {n:2, t:'Using Pocket at checkout', d:'When booking a flight, on the payment step select "Pocket" as your payment method. The amount will be deducted instantly from your balance.'},
+                    {n:3, t:'Apply POCKET10 coupon', d:'Use coupon code POCKET10 when paying via Pocket to get an extra 10% off. Enter it in the coupon field before confirming payment.'},
+                    {n:4, t:'Pocket refunds', d:'If you cancel a booking paid via Pocket, the refund is credited back to your Pocket balance instantly — no waiting period.'},
+                    {n:5, t:'Check your balance', d:'Your current Pocket balance is always shown in the top navigation bar. It updates in real-time after every booking or refund.'},
+                ],
+                tip:'💡 Tip: Pocket is the fastest payment method — no OTP, no bank redirect, instant confirmation!'
+            },
+            checkin: {
+                tag:'checkin', tagLabel:'Check-in', title:'Web check-in guide for all airlines', time:'4 min read',
+                steps:[
+                    {n:1, t:'When does web check-in open?', d:'Web check-in typically opens 48 hours before departure and closes 1 hour before departure. Some airlines open it 24 hours before.'},
+                    {n:2, t:'Get your Boarding Pass on ARS', d:'Go to My Trips → find your booking → click the Boarding Pass button. Your digital boarding pass will show your seat, gate and boarding time.'},
+                    {n:3, t:'IndiGo web check-in', d:'Visit indigo.com → Manage Booking → Web Check-in. Enter your PNR number and last name. Select your seat and download the boarding pass.'},
+                    {n:4, t:'Air India web check-in', d:'Visit airindia.in → Check-in → Web Check-in. Enter PNR or ticket number. Choose seat and get your boarding pass by email or download.'},
+                    {n:5, t:'SpiceJet web check-in', d:'Visit spicejet.com → Check-in. Enter booking reference and last name. Select seat preference and print or save your boarding pass.'},
+                    {n:6, t:'Emirates web check-in', d:'Visit emirates.com → Manage → Check-in online. Available from 48 hours to 90 minutes before departure for international flights.'},
+                ],
+                tip:'📱 Tip: Save your boarding pass to your phone\'s Photos or Wallet app so you can access it offline at the airport.'
+            },
+            coupon: {
+                tag:'payment', tagLabel:'Coupons', title:'How to apply coupon codes at checkout', time:'1 min read',
+                steps:[
+                    {n:1, t:'Find available coupons', d:'Go to Deals & Offers in the navigation bar. All active coupon codes are listed there with their discount details and expiry dates.'},
+                    {n:2, t:'Copy the coupon code', d:'Click the Copy button next to any coupon. The code is copied to your clipboard automatically.'},
+                    {n:3, t:'Start a booking', d:'Search for a flight and click Book Now. Fill in passenger details and proceed to the payment step.'},
+                    {n:4, t:'Apply at checkout', d:'On the payment screen, find the "Apply Coupon" field. Paste or type your coupon code and click Apply. The discount shows instantly.'},
+                    {n:5, t:'Confirm discounted price', d:'Verify the discounted total before clicking Pay. Once payment is confirmed the coupon is used and cannot be reapplied to another booking.'},
+                ],
+                tip:'🎟 Active codes: <strong>FIRST500</strong> (₹500 off domestic), <strong>FLY2000</strong> (₹2,000 off international), <strong>POCKET10</strong> (10% off via Pocket)'
+            },
+            baggage: {
+                tag:'cancel', tagLabel:'Baggage', title:'Baggage allowance by airline', time:'3 min read',
+                steps:[
+                    {n:1, t:'IndiGo', d:'Domestic: 15kg check-in + 7kg cabin. International: 20–30kg check-in depending on route. Extra baggage can be pre-booked on their website.'},
+                    {n:2, t:'Air India', d:'Domestic: 15kg check-in + 8kg cabin. International Economy: 23kg, Business: 32kg. Free baggage included in all fares.'},
+                    {n:3, t:'SpiceJet', d:'Domestic: 15kg check-in + 7kg cabin. International varies by route — typically 20–23kg. Excess charged at ₹300–₹500 per kg.'},
+                    {n:4, t:'Emirates', d:'Economy: 23–25kg check-in + 7kg cabin. Business: 32kg + 7kg cabin. First Class: 40kg. Always check your ticket for exact allowance.'},
+                    {n:5, t:'GoFirst & AirAsia', d:'Domestic: 15kg check-in + 7kg cabin. These are low-cost carriers — excess baggage rates are higher. Pre-book for better rates.'},
+                    {n:6, t:'Prohibited items', d:'You cannot carry liquids over 100ml in cabin, sharp objects, lithium batteries over 100Wh, or flammable materials in any baggage.'},
+                ],
+                tip:'⚖️ Tip: Always pre-book extra baggage online — it is significantly cheaper than paying at the airport counter.'
+            }
+        };
+
+        function openGuide(key){
+            const g = guides[key];
+            if(!g) return;
+            document.getElementById('gTag').className = 'guide-modal-tag ' + g.tag;
+            document.getElementById('gTag').textContent = g.tagLabel;
+            document.getElementById('gTitle').textContent = g.title;
+            document.getElementById('gMeta').textContent = '📖 ' + g.time;
+            let html = '';
+            g.steps.forEach(s => {
+                html += `<div class="guide-step"><div class="step-num">${s.n}</div><div class="step-content"><div class="step-title">${s.t}</div><div class="step-desc">${s.d}</div></div></div>`;
+            });
+            if(g.tip) html += `<hr class="guide-divider"><div class="guide-tip">${g.tip}</div>`;
+            document.getElementById('gBody').innerHTML = html;
+            document.getElementById('guideOverlay').classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeGuide(){
+            document.getElementById('guideOverlay').classList.remove('open');
+            document.body.style.overflow = '';
+        }
+        function closeGuideOnBg(e){
+            if(e.target === document.getElementById('guideOverlay')) closeGuide();
+        }
+
+        function searchFAQ(q){
+            const lq=q.toLowerCase().trim();
+            let anyVisible=false;
+            document.querySelectorAll('.faq-item').forEach(item=>{
+                const tags=item.dataset.tags||'';
+                const text=item.querySelector('.faq-q').textContent.toLowerCase();
+                const show=!lq||text.includes(lq)||tags.includes(lq);
+                item.style.display=show?'':'none';
+                if(show) anyVisible=true;
+            });
+            let noRes=document.getElementById('noResults');
+            if(!anyVisible){
+                if(!noRes){noRes=document.createElement('div');noRes.id='noResults';noRes.style='text-align:center;padding:24px;font-size:.82rem;color:#9ca3af;';noRes.textContent='No results found. Try a different search term.';document.getElementById('faqSection').appendChild(noRes);}
+            } else {
+                if(noRes) noRes.remove();
+            }
+        }
+
+        function selectCat(val, el){
+            const isActive = el.classList.contains('active');
+            document.querySelectorAll('.cat-card').forEach(c=>c.classList.remove('active'));
+            if(isActive){
+                document.getElementById('helpSearch').value='';
+                searchFAQ('');
+            } else {
+                el.classList.add('active');
+                document.getElementById('helpSearch').value=val;
+                searchFAQ(val);
+                document.getElementById('faqSection').scrollIntoView({behavior:'smooth',block:'start'});
+            }
+        }
+
+        function fillSearch(val){
+            document.getElementById('helpSearch').value=val;
+            searchFAQ(val);
+            document.querySelectorAll('.cat-card').forEach(c=>c.classList.remove('active'));
+            document.getElementById('faqSection').scrollIntoView({behavior:'smooth',block:'start'});
+        }
+
+        function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+        /* CONTACT MODALS */
+        function openEmail(){document.getElementById('emailOverlay').classList.add('open');document.body.style.overflow='hidden';}
+        function openCall(){document.getElementById('callOverlay').classList.add('open');document.body.style.overflow='hidden';}
+        function openWhatsApp(){document.getElementById('waOverlay').classList.add('open');document.body.style.overflow='hidden';}
+        function closeContact(id){document.getElementById(id).classList.remove('open');document.body.style.overflow='';}
+        function closeContactOnBg(e,id){if(e.target===document.getElementById(id))closeContact(id);}
+
+        /* CHAT BOT */
+        const USER_INITIAL = '@initials';
+        const USER_NAME    = '@displayName';
+        const botReplies = {
+            cancel:  ['To cancel a booking, go to <strong>My Trips</strong>, find your booking and click Cancel. Confirm in the dialog. Refunds take 5–7 days for cards and UPI, and are instant for ARS Pocket balance.'],
+            refund:  ['Refunds are processed automatically after cancellation. Card payments take 5–7 business days, UPI takes 1–3 days, and ARS Pocket refunds are instant. If you haven\'t received your refund after 10 days please contact us.'],
+            booking: ['To book a flight, go to <strong>Search Flights</strong>, enter your route and date, pick a flight and click <strong>Book Now</strong>. Fill in your passenger details, choose a meal preference, and complete payment to confirm your booking.'],
+            payment: ['We accept ARS Pocket balance, credit and debit cards, and UPI. Pocket payments are instant with no OTP required. Use coupon <strong>POCKET10</strong> for an extra 10% off when paying via Pocket.'],
+            baggage: ['Domestic flights allow 15kg check-in baggage plus 7kg cabin baggage. International flights allow 20–30kg check-in depending on the airline and route. Always check your ticket confirmation for the exact allowance.'],
+            checkin: ['Web check-in opens 48 hours before departure and closes 1 hour before. Go to <strong>My Trips → Boarding Pass</strong> to get your digital pass. You can also check in on the airline\'s official website using your PNR number.'],
+            coupon:  ['Active coupon codes: <strong>FIRST500</strong> gives ₹500 off domestic bookings above ₹2,500. <strong>FLY2000</strong> gives ₹2,000 off international bookings above ₹15,000. <strong>POCKET10</strong> gives 10% off when paying via ARS Pocket.'],
+            pocket:  ['ARS Pocket is your in-app wallet pre-loaded with ₹15,000. It\'s shown in the top-right corner of every page. Payments are instant with no OTP or bank redirect. Use coupon POCKET10 for an extra 10% off when paying via Pocket.'],
+            default: ['Thanks for reaching out. I\'ve noted your query and a support agent will follow up shortly. For urgent help please call <strong>1800-123-ARS</strong> available Monday to Saturday from 9am to 6pm IST.']
+        };
+
+        function getTime(){const n=new Date();return n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');}
+
+        function addBotMsg(lines){
+            const msgs=document.getElementById('chatMsgs');
+            // Show typing
+            const tid='typing_'+Date.now();
+            msgs.innerHTML+=`<div id="${tid}" class="typing-row"><div class="av b">${USER_INITIAL}</div><div class="typing-bub"><div class="td"></div><div class="td"></div><div class="td"></div></div></div>`;
+            msgs.scrollTop=msgs.scrollHeight;
+            setTimeout(()=>{
+                const el=document.getElementById(tid);
+                if(el) el.remove();
+                const wrap=document.createElement('div');
+                wrap.className='chat-msg-wrap bot-wrap';
+                lines.forEach((line,i)=>{
+                    const row=document.createElement('div');
+                    row.className='chat-row';
+                    row.innerHTML=`<div class="av b">${USER_INITIAL}</div><div class="bubble b">${line}</div>`;
+                    wrap.appendChild(row);
+                });
+                const ts=document.createElement('div');
+                ts.className='chat-ts';
+                ts.style.paddingLeft='32px';
+                ts.textContent=getTime();
+                wrap.appendChild(ts);
+                msgs.appendChild(wrap);
+                msgs.scrollTop=msgs.scrollHeight;
+                // Show rating after 3 bot replies
+                chatCount++;
+                if(chatCount>=3){
+                    document.getElementById('rateLabel').style.display='block';
+                    document.getElementById('starRow').style.display='flex';
+                }
+            }, 900 + lines.length*80);
+        }
+
+        let chatCount=0;
+        function sendChat(){
+            const inp=document.getElementById('chatInput');
+            const msg=inp.value.trim();
+            if(!msg) return;
+            addUserMsg(msg);
+            inp.value='';
+            const lm=msg.toLowerCase();
+            let reply=botReplies.default;
+            if(lm.includes('cancel')) reply=botReplies.cancel;
+            else if(lm.includes('refund')) reply=botReplies.refund;
+            else if(lm.includes('book')) reply=botReplies.booking;
+            else if(lm.includes('pocket')) reply=botReplies.pocket;
+            else if(lm.includes('pay')||lm.includes('coupon')||lm.includes('code')) reply=botReplies.payment;
+            else if(lm.includes('baggage')||lm.includes('luggage')||lm.includes('bag')) reply=botReplies.baggage;
+            else if(lm.includes('check')) reply=botReplies.checkin;
+            addBotMsg(reply);
+        }
+
+        function addUserMsg(msg){
+            const msgs=document.getElementById('chatMsgs');
+            const wrap=document.createElement('div');
+            wrap.className='chat-msg-wrap user-wrap';
+            wrap.innerHTML=`<div class="chat-row user-row"><div class="av u">${USER_INITIAL}</div><div class="bubble u">${msg}</div></div><div class="chat-ts" style="padding-right:32px;text-align:right">${getTime()}</div>`;
+            msgs.appendChild(wrap);
+            msgs.scrollTop=msgs.scrollHeight;
+            // Hide quick replies after first message
+            document.getElementById('quickReplies').style.display='none';
+        }
+
+        function quickSend(msg){
+            document.getElementById('chatInput').value=msg;
+            sendChat();
+        }
+
+        function rateStar(n){
+            const stars=document.querySelectorAll('.star');
+            stars.forEach((s,i)=>s.classList.toggle('on',i<n));
+            setTimeout(()=>{
+                document.getElementById('rateLabel').textContent='Thanks for your feedback! ⭐';
+                document.getElementById('starRow').style.display='none';
+            },500);
+        }
+
+        function openChat(){
+            document.getElementById('chatOverlay').classList.add('open');
+            document.body.style.overflow='hidden';
+            chatCount=0;
+            setTimeout(()=>document.getElementById('chatInput').focus(),300);
+        }
+        function sendEmail(){
+            const from=document.getElementById('emFrom').value.trim();
+            const msg=document.getElementById('emMessage').value.trim();
+            if(!from){showToast('Please enter your email address');return;}
+            if(!msg){showToast('Please enter your message');return;}
+            closeContact('emailOverlay');
+            showToast('✅ Email sent! We will reply within 24 hours.');
+            document.getElementById('emFrom').value='';
+            document.getElementById('emMessage').value='';
+        }
+
+        /* WHATSAPP COPY TEMPLATE */
+        function copyWA(text){navigator.clipboard.writeText(text).catch(()=>{});showToast('Message copied! Paste it in WhatsApp.');}
+    </script>
+</body>
+</html>
